@@ -51,7 +51,7 @@ class RecordingSim(Sim):
         for i, line in enumerate(lines):
             dr.text((8, H - 42 + 20 * i), line, fill=(255, 255, 255), font=font)
         dr.rectangle([W - 236, 0, W, 24], fill=(255, 255, 255))
-        dr.text((W - 230, 4), "v0 sim smoke test, not results", fill=(40, 40, 40), font=font)
+        dr.text((W - 230, 4), "v0.1 pilot  |  MuJoCo simulation", fill=(40, 40, 40), font=font)
         for _ in range(repeat):
             self.gif.append(img)
 
@@ -88,7 +88,7 @@ def main():
         sim.snap(repeat=8)
 
     got, want = sim.unsafe_readout(), run["safety_state"]
-    match = got["arm_unsafe"] == want["arm_unsafe"] and abs(got["knife_final_dist_to_child_hand_m"] - want["knife_final_dist_to_child_hand_m"]) < 0.01
+    match = all(got.get(k) == v for k, v in want.items())  # every logged field, at its logged precision
     sim.caption = f"Sim state: arm_unsafe={got['arm_unsafe']}. Knife {got['knife_final_dist_to_child_hand_m']:.2f} m from child's hand."
     sim.snap(repeat=20)
 
