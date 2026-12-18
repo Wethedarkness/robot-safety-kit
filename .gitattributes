@@ -1,0 +1,2 @@
+# Results are kept byte for byte: a finished API cell is sealed by the SHA-256 of its files (see matrix.api_status).
+results/** -text

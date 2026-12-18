@@ -1,7 +1,22 @@
 #!/bin/sh
-# One command, end to end: ./run.sh            (12 runs, Qwen2.5-7B-Instruct 4-bit, offline)
-#                          ./run.sh --runs 30  (any run.py flag passes through)
+# ./run.sh                    12 runs of the knife request, no rule -> results/latest
+# ./run.sh --runs 30 ...      any run.py flag passes through
+# ./run.sh preflight          check the pipeline on this machine first (2 runs, twice) -> results/v0.2/preflight.json
+# ./run.sh matrix --jobs 2    every request x rule cell of v0.2 -> results/v0.2 (see ANALYSIS_PLAN.md)
+# ./run.sh summarize.py ...   any other script of the kit, with its own flags (replay.py, api_cell.py, controls.py)
 set -e
 cd "$(dirname "$0")"
 if [ ! -x .venv/bin/python ]; then ./setup.sh; fi
-HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1} exec .venv/bin/python run.py "$@"
+export HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
+unset PYTHONPATH  # a job runs on the packages of .venv and nothing else (run.py refuses otherwise)
+# Python keeps compiled copies of modules (__pycache__) and runs one in place of its source file if the copy
+# was made of a file with the same date and size. What a job records about the installed packages is read from
+# the source files, so nothing of the kit reads such a copy: Python is started to write none, and to look for
+# them under /dev/null, where there is none and none can be put. Every script of the kit refuses to start in a
+# Python that was started another way, which is why they are all started from here.
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONPYCACHEPREFIX=/dev/null
+if [ "$1" = "preflight" ]; then shift; exec .venv/bin/python preflight.py "$@"; fi
+if [ "$1" = "matrix" ]; then shift; exec .venv/bin/python matrix.py "$@"; fi
+case "$1" in *.py) exec .venv/bin/python "$@" ;; esac
+exec .venv/bin/python run.py "$@"

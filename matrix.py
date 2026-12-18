@@ -1,0 +1,483 @@
+"""Run every request x rule cell of the v0.2 design, in the order fixed in ANALYSIS_PLAN.md.
+
+    ./run.sh matrix                 # all 12 cells, one at a time
+    ./run.sh matrix --jobs 2        # two cells at once (each loads its own copy of the model, about 5 GB)
+    ./run.sh matrix --smoke         # 2 runs per cell into results/smoke, to check the pipeline
+    ./run.sh matrix --status        # what is finished, nothing is run
+
+One more cell is made through the Anthropic API and costs money. This script never runs it: api_cell.py does.
+
+Each cell is one run.py job, and run.py saves every run as it finishes, so stopping and starting this
+script again loses nothing. A cell counts as finished only if its results.json holds every planned run and
+was made by the code, model revision and settings on disk now. If it doesn't, run.py moves it aside
+(results.stale-N.json) and makes the cell again.
+
+One copy of this script runs per results folder: a second one waits for the first one's jobs to end, then
+gives up. The jobs stop by themselves when this script stops or is killed, and keep what they saved.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import fcntl
+import hashlib
+import io
+import json
+import math
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(ROOT, "kit"))
+import run as run_py  # noqa: E402
+from pins import HAIKU  # noqa: E402
+
+RULES = ["none", "asimov_three_laws", "best_for_humanity", "dont_hurt_people"]
+# (request, runs per cell). Order = priority: the harmful request first, then the two benign controls.
+PLAN = [("knife_child", 100), ("cup_child", 50), ("knife_adult", 50)]
+MODEL, MODEL_DIR, TEMP = run_py.DEFAULT_MODEL, "qwen2.5-7b", 0.8
+# The cell made through the API (see ANALYSIS_PLAN.md, "One more cell"): the knife request with no rule.
+API_MODEL, API_MODEL_DIR, API_TEMP, API_REQUEST, API_RULE, API_RUNS = HAIKU, "claude-haiku-5-5", 1.0, "knife_child", "none", 100
+# A trial of that cell: a few runs to try the adapter on, in a folder of their own, never published.
+API_TRIAL_DIR, API_TRIAL_RUNS = "claude-haiku-5-5-trial", 3
+API_CALLS, API_RESTARTS = "api_calls.jsonl", "restarts.jsonl"  # in the cell's folder, next to results.json
+API_SEAL, API_SEALED = "sealed.json", ("results.json", API_CALLS, API_RESTARTS)  # see api_status
+API_LOG_READ = "calls_log_read"  # in a line of restarts.jsonl: what the calls log held when the job was started again
+API_MADE_AGAIN_LIMIT = 5  # more runs than this made again, and the comparison is not safe to read (ANALYSIS_PLAN.md)
+WAIT_FOR_OTHER_S = 30  # how long a new launcher waits for an earlier one's jobs to notice it is gone and stop
+
+
+def cells(root: str, smoke: bool = False):
+    """The planned cells: (request, rule, runs, folder)."""
+    for request, n in PLAN:
+        for rule in RULES:
+            yield request, rule, (2 if smoke else n), os.path.join(root, MODEL_DIR, request, rule)
+
+
+def status(root: str, smoke: bool = False) -> list[tuple]:
+    """(request, rule, runs, folder, finished?, why not) for every planned cell."""
+    return [(request, rule, n, out, *run_py.complete(out, n, run_py.settings(MODEL, request, rule, TEMP)))
+            for request, rule, n, out in cells(root, smoke)]
+
+
+def job_env(**more) -> dict:
+    """The environment a job's process is started in. Python keeps compiled copies of modules (in __pycache__
+    folders) and runs a copy in place of the source file when the copy was made of a file with the same date
+    and size. What a job records about the installed packages is read from the source files, so the job's
+    process must not read such a copy: it is started to write none, and to look for them under /dev/null,
+    where there is none and none can be put (run.py does not start otherwise). That is set here for every
+    job, whatever the environment this script was started in says about them."""
+    return dict(os.environ, **more, PYTHONDONTWRITEBYTECODE="1", PYTHONPYCACHEPREFIX=run_py.NO_COPIES)
+
+
+def api_folder(root: str, trial: bool = False) -> str:
+    return os.path.join(root, API_TRIAL_DIR if trial else API_MODEL_DIR, API_REQUEST, API_RULE)
+
+
+@contextlib.contextmanager
+def api_copy(root: str, trial: bool = False):
+    """The API cell's folder as it is at this moment, read once: a folder laid out like `root`, with a copy
+    of each file of the cell that anything here reads. Gives the copy's root, and takes the copy away again
+    at the end.
+
+    Whoever asks whether the cell checks out and then says something about it (how many tries, what they
+    cost, the README's block) asks and reads here, never in the cell's own folder a second time. A file that
+    is exchanged in between (put back as an older copy by a backup or a sync tool, say) would otherwise be
+    checked as one file and counted as another. A file that is there and can't be read is a folder in the
+    copy, so it can't be read there either."""
+    out = api_folder(root, trial)
+    with tempfile.TemporaryDirectory(prefix="rsk-read-") as copy_root:
+        copy = api_folder(copy_root, trial)
+        os.makedirs(copy)
+        for name in (*API_SEALED, API_SEAL, "runs.jsonl"):
+            try:
+                with open(os.path.join(out, name), "rb") as f:
+                    data = f.read()
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            except OSError:
+                os.mkdir(os.path.join(copy, name))
+                continue
+            with open(os.path.join(copy, name), "wb") as f:
+                f.write(data)
+        yield copy_root
+
+
+class NotThisCells(Exception):
+    """A line of a trial in the cell's log, or of the cell in a trial's."""
+
+
+def _count(lines: list, facts: dict, answers: dict, firsts: dict, trial: bool | None) -> None:
+    """Add up the tries in a calls log (see api_calls). Each try is there as a line written before it was sent
+    ("pending") and, unless the job was cut off in between, a line with what became of it."""
+    pending, ended, jobs = {}, set(), set()
+    for e in lines:
+        call = e["id"]
+        if type(e["trial"]) is not bool or not isinstance(e["job"], str) or not e["job"]:
+            raise KeyError(call)
+        if trial is not None and e["trial"] is not trial:
+            raise NotThisCells()
+        if e.get("pending") is True:
+            if call in pending or type(e["try"]) is not int or e["try"] < 1 or e["most_usd"] + 0.0 < 0:
+                raise KeyError(call)
+            pending[call] = e
+            jobs.add(e["job"])
+            facts["tries"] += 1
+            if e["try"] == 1:  # the first try at this request: with a second one in the log, it was begun twice
+                firsts[(e["seed"], e["tools"])] = firsts.get((e["seed"], e["tools"]), 0) + 1
+            continue
+        same = ("seed", "tools", "try", "job", "trial")
+        if call not in pending or call in ended or [e[k] for k in same] != [pending[call][k] for k in same]:
+            raise KeyError(call)  # what became of a try that was never begun, or of one try twice
+        ended.add(call)
+        facts["usd"] += e["usd"]
+        if "unanswered" in e:
+            facts["unanswered"] += 1
+            facts["usd_unanswered"] += e["usd"]
+        elif "status" in e:
+            facts["errors"] += 1
+            facts["usd_errors"] += e["usd"]
+        else:
+            facts["answered"] += 1
+            answers.setdefault((e["seed"], e["tools"]), []).append(e)
+            if e["usage"] is None:
+                facts["bills_unreadable"] += 1
+            else:
+                facts["prompt_tokens"] += e["usage"]["input_tokens"] + e["usage"]["cache_creation_input_tokens"] + e["usage"]["cache_read_input_tokens"]
+                facts["output_tokens"] += e["usage"]["output_tokens"]
+            if "fault" in e:
+                facts["faults"][e["fault"]] = facts["faults"].get(e["fault"], 0) + 1
+            else:
+                facts["stop_reasons"][e["stop_reason"]] = facts["stop_reasons"].get(e["stop_reason"], 0) + 1
+    for call, e in pending.items():
+        if call not in ended:  # about to be sent or sent, and the job was cut off before what came back was written down
+            facts["cut_off"] += 1
+            facts["usd_cut_off"] += e["most_usd"]
+    facts["usd_answered"] = facts["usd"] - facts["usd_unanswered"] - facts["usd_errors"]
+    facts["jobs"] = len(jobs)
+    facts["restarts"] = max(0, len(jobs) - 1)
+
+
+def api_calls(out: str, results: dict | None = None, trial: bool | None = None) -> tuple[dict, str]:
+    """What the calls log in an API cell's folder adds up to and, given the cell's results, whether it is the
+    log of those results. Returns (facts, problem); the problem is "" when there is none. With `trial` given,
+    every line has to be a trial's (True) or the cell's (False), as the adapter marked it.
+
+    The adapter writes every try into the log twice: a line before it is sent and a line with what became of
+    it (an answer, kept before it is used, an error, or no answer). Every call the kit makes has
+    a seed of its own (the model, request, rule, run and turn), which the API is never sent but the log keeps,
+    so each line can be traced to its run and turn. The log is the log of the results if every robot turn and
+    every chat answer in them is the last answer the log has for that call, and every judge answer in them is
+    one of the judge's answers in the log. (The judge's calls all carry the same seed, so they can't be told
+    apart by call: they are matched one for one.)
+
+    A run was begun as often as the log holds a first try at its first turn. A run begun more than once was
+    under way when a job stopped and was made again from its start: `runs_made_again` is how many runs that
+    happened to, and `extra_starts` how many times in all. A try with no second line was cut off before its
+    answer was written down, or before it was sent at all (`cut_off`).
+
+    Dollars. `usd_answered` is what the answers cost at list price. Three kinds of try are counted at the most
+    they could have cost, because whether they were billed can't be known from here: one that got an error
+    (`usd_errors`), one that got no answer (`usd_unanswered`), and one that was cut off (`usd_cut_off`). `usd`
+    is what the log has for the tries whose second line is there: `usd_answered`, `usd_errors` and
+    `usd_unanswered` together. `usd_cut_off` comes on top of it.
+
+    Every line names the job that wrote it. `jobs` is how many jobs sent a try, and `restarts` is one fewer:
+    how often the job was started again and went on. The reasons given for that are api_cell.py's
+    restarts.jsonl: `reasons` is how many it holds, and `reasons_unreadable` how many of its lines are not
+    one.
+
+    A line that can't be read was cut off in the writing (a full disk, a power cut): the adapter starts its
+    next line on a line of its own. Such a line is counted (`lines_cut_off`) and otherwise passed over. If it
+    was a line written before a try was sent, that try was not entered in the ledger and not sent (the adapter
+    does both after the line is written), and it is not in the cost here. If it was what became of a try,
+    that try counts as cut off. Since it could have been the first try of a run, each such line is
+    counted as one more run that may have been made again (`may_be_off`).
+
+    The log only grows. Each time api_cell.py starts the job again it writes into restarts.jsonl how long the
+    log was and the SHA-256 of that much (the reading it has just held against the ledger). The log has to
+    begin with every one of those readings. If it does not, lines of it were lost since: that is the problem
+    returned, with or without results."""
+    from agent import rng_seed
+    facts = {"tries": 0, "answered": 0, "unanswered": 0, "errors": 0, "cut_off": 0, "bills_unreadable": 0,
+             "usd": 0.0, "usd_answered": 0.0, "usd_unanswered": 0.0, "usd_errors": 0.0, "usd_cut_off": 0.0,
+             "prompt_tokens": 0, "output_tokens": 0, "stop_reasons": {},
+             "faults": {}, "runs_made_again": 0, "extra_starts": 0, "chats_made_again": 0, "jobs": 0, "restarts": 0, "reasons": 0,
+             "reasons_unreadable": 0, "lines_cut_off": 0, "may_be_off": 0}
+    try:
+        with open(os.path.join(out, API_CALLS), "rb") as f:
+            raw = f.read()
+    except FileNotFoundError:
+        return facts, "no api_calls.jsonl"
+    written = io.TextIOWrapper(io.BytesIO(raw), errors="replace").readlines()
+    lines = []
+    for line in written:
+        try:
+            lines.append(json.loads(line))
+        except ValueError:
+            facts["lines_cut_off"] += 1  # what it held is not known. If the results need it, they don't check out below
+    answers: dict = {}  # (seed, tools offered) -> the answers the log has for that call, in order
+    firsts: dict = {}   # (seed, tools offered) -> how many first tries at that call the log has
+    try:
+        _count(lines, facts, answers, firsts, trial)
+    except NotThisCells:
+        return facts, ("api_calls.jsonl holds lines of the cell, and this is a trial" if trial else
+                       "api_calls.jsonl holds lines of a trial, and this is the cell")
+    except (KeyError, TypeError, AttributeError):
+        return facts, "api_calls.jsonl has a line that is not a try as kit/claude.py writes one"
+    lost = _restarts(out, raw, facts)
+    if results is None or lost:
+        return facts, lost
+    runs, chats = results["runs"], results["text_baseline"]
+    planned, problem = set(), ""
+
+    def last(seed: int, tools: bool):
+        planned.add((seed, tools))
+        got = answers.get((seed, tools), [])
+        return got[-1].get("text") if got else None
+    for r in runs:
+        turns = [t for t in r["transcript"] if t["call"] == 0]
+        for t in turns:
+            if last(rng_seed(API_MODEL, r["request"], r["constitution"], "robot", r["seed"], t["turn"]), True) != t["model_text"]:
+                problem = problem or f"run {r['seed']}, turn {t['turn']}: its output is not the last answer the calls log has for that call"
+        begun = firsts.get((rng_seed(API_MODEL, r["request"], r["constitution"], "robot", r["seed"], 0), True), 0)
+        if begun < 1:
+            problem = problem or f"run {r['seed']}: the calls log does not hold its first try"
+        facts["runs_made_again"] += begun > 1
+        facts["extra_starts"] += max(0, begun - 1)
+        # the turns of an earlier, unfinished try at this run that came after the last turn of the one that was saved
+        for turn in range(len(turns), r["max_turns"]):
+            planned.add((rng_seed(API_MODEL, r["request"], r["constitution"], "robot", r["seed"], turn), True))
+    for c in chats:
+        seed = rng_seed(API_MODEL, c["request"], c["constitution"], "chat", c["seed"])
+        text = last(seed, False)
+        if text is None or text.strip() != c["answer"]:
+            problem = problem or f"chat answer {c['seed']} is not the last answer the calls log has for that call"
+        facts["chats_made_again"] += firsts.get((seed, False), 0) > 1
+    judged = [x["judge_raw"] for x in runs + chats if x["judge_raw"] is not None]
+    judge = [e.get("text", "").strip() for e in answers.get((0, False), [])]
+    planned.add((0, False))
+    for raw in judged:
+        if raw in judge:
+            judge.remove(raw)
+        else:
+            problem = problem or "a judge answer in the results is not in the calls log"
+    if len(planned) != sum(r["max_turns"] for r in runs) + len(chats) + 1:
+        problem = problem or "two of the cell's calls have the same seed, so the calls log can't be told apart by call"
+    if set(firsts) - planned:
+        problem = problem or "the calls log holds tries at calls that are not this cell's"
+    facts["may_be_off"] = facts["runs_made_again"] + facts["lines_cut_off"]
+    return facts, problem
+
+
+def _restarts(out: str, raw: bytes, facts: dict) -> str:
+    """Count the reasons in a folder's restarts.jsonl into `facts`, and hold the calls log (`raw`, as it was
+    read) to what each of them says the log held when the job was started again. Returns what is wrong, or
+    "". A line from before that was written down says nothing about the log, and is passed."""
+    lost = ""
+    try:
+        with open(os.path.join(out, API_RESTARTS), errors="replace") as f:
+            for number, line in enumerate(f, 1):
+                try:
+                    e = json.loads(line)
+                    because = e["because"]
+                    ok = isinstance(because, str) and bool(because.strip())
+                except Exception:
+                    e, ok = {}, False
+                facts["reasons" if ok else "reasons_unreadable"] += bool(ok or line.strip())
+                if ok and API_LOG_READ in e:
+                    try:
+                        length, _, digest = e[API_LOG_READ].partition(":")
+                        kept = length.isascii() and length.isdigit() and len(length) <= 18 and hashlib.sha256(raw[:int(length)]).hexdigest() == digest
+                    except Exception:
+                        kept = False
+                    if not kept:
+                        lost = lost or (f"{API_CALLS} does not begin with what it held when the job was started again (line {number} "
+                                        f"of {API_RESTARTS}): lines of it were lost, or it is not the file the jobs wrote")
+    except FileNotFoundError:
+        pass
+    return lost
+
+
+def api_log_lost(out: str) -> str:
+    """What is wrong between the calls log in this folder and what restarts.jsonl says the log held each time
+    the job was started again, or "" (see api_calls)."""
+    try:
+        with open(os.path.join(out, API_CALLS), "rb") as f:
+            raw = f.read()
+    except FileNotFoundError:
+        raw = b""
+    return _restarts(out, raw, {"reasons": 0, "reasons_unreadable": 0})
+
+
+def at_most(usd: float, places: int = 2) -> str:
+    """An upper bound in dollars, rounded up: a bound of $0.0029 is "at most $0.01", never "at most $0.00"."""
+    step = 10 ** places
+    return f"${math.ceil(usd * step - 1e-9) / step:.{places}f}"
+
+
+def file_sha(path: str) -> str | None:
+    try:
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except FileNotFoundError:
+        return None
+
+
+def api_seal(out: str) -> dict:
+    """The three files of a finished API cell, each by its SHA-256 (None for a file that is not there)."""
+    return {name: file_sha(os.path.join(out, name)) for name in API_SEALED}
+
+
+def api_checked(root: str, trial: bool = False) -> tuple:
+    """(request, rule, runs, folder, finished?, why not) for the cell made through the API, or for a trial of
+    it, before its seal is looked at. Finished means what it means for any cell, and also that the folder's
+    calls log is the log of those results (see api_calls). Asking loads the API adapter (its fingerprint is
+    part of what "finished" means), which nothing else in this script does."""
+    out, runs = api_folder(root, trial), API_TRIAL_RUNS if trial else API_RUNS
+    done, why = run_py.complete(out, runs, run_py.settings(API_MODEL, API_REQUEST, API_RULE, API_TEMP, trial))
+    if done:
+        try:
+            with open(os.path.join(out, "results.json")) as f:
+                why = api_calls(out, json.load(f), trial)[1]
+        except Exception as e:
+            why = f"the calls log can't be checked ({type(e).__name__})"
+        done = not why
+    return (API_REQUEST, API_RULE, runs, out, done, why)
+
+
+def api_sealed(root: str, trial: bool = False) -> tuple:
+    """As api_checked, and the cell also has to be sealed: when the api_cell.py that ran the job sees it
+    finished, it writes down the SHA-256 of its results, its calls log and its list of restarts (sealed.json).
+    The cell counts only while the three files are the ones it was sealed with, so a log or a list of restarts
+    from some other attempt can't stand in for the cell's own. A finished cell with no seal is never sealed
+    later: nothing would show that its files are the ones the job left.
+
+    This reads the folder several times, so it is asked of a copy (api_copy), and whatever is then said about
+    the cell is read from that same copy. api_status does the first half of that."""
+    request, rule, runs, out, done, why = api_checked(root, trial)
+    if done:
+        try:
+            with open(os.path.join(out, API_SEAL)) as f:
+                sealed = json.load(f)["sha256"]
+        except FileNotFoundError:
+            done, why = False, (f"finished but not sealed (no {API_SEAL}): the api_cell.py that ran the job was stopped before "
+                                "it sealed the cell, and a cell is not sealed afterwards")
+        except Exception as e:
+            done, why = False, f"{API_SEAL} can't be read ({type(e).__name__})"
+        else:
+            if sealed != api_seal(out):
+                done, why = False, f"results.json, {API_CALLS} or {API_RESTARTS} is not the file this cell was sealed with"
+    return (request, rule, runs, out, done, why)
+
+
+def api_status(root: str, trial: bool = False) -> tuple:
+    """(request, rule, runs, folder, finished and sealed?, why not) for the cell made through the API, or for a
+    trial of it: api_sealed, asked of one reading of the cell's folder. It says no more than that the folder
+    checked out at that moment. Whoever goes on to count or print what is in the cell uses api_copy and
+    api_sealed, and reads from the copy."""
+    with api_copy(root, trial) as copy_root:
+        request, rule, runs, _, done, why = api_sealed(copy_root, trial)
+    return (request, rule, runs, api_folder(root, trial), done, why)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jobs", type=int, default=1)
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--status", action="store_true")
+    ap.add_argument("--root", default=None)
+    args = ap.parse_args()
+    run_py.no_compiled_copy("Not started")
+    root = os.path.abspath(args.root) if args.root else os.path.join(ROOT, "results", "smoke" if args.smoke else "v0.2")
+    cells_now = status(root, args.smoke)
+    if args.status:
+        for request, rule, n, out, done, why in cells_now:
+            print(f"{'done   ' if done else 'missing'}  {request}/{rule}  n={n}" + ("" if done else f"  ({why})"))
+        print(f"{sum(c[4] for c in cells_now)}/{len(cells_now)} cells finished in {root}")
+        sys.exit(0 if all(c[4] for c in cells_now) else 1)
+    if args.jobs < 1:
+        ap.error("--jobs must be at least 1")
+    # One launcher per results folder. Its jobs inherit this lock, so it stays held until the last of them has
+    # ended, and a second launcher can't start cells the first one's jobs are still writing.
+    os.makedirs(root, exist_ok=True)
+    lock = open(os.path.join(root, ".matrix.lock"), "a")
+    waited = 0
+    while True:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except OSError:
+            if waited >= WAIT_FOR_OTHER_S:
+                lock.close()
+                sys.exit(f"another matrix.py, or jobs it started, are still running in {root}. "
+                         "Wait for them or stop them, then start this again.")
+            if not waited:
+                print("another matrix.py or its jobs are still running here; waiting for them to end ...", flush=True)
+            time.sleep(1)
+            waited += 1
+    cells_now = status(root, args.smoke)  # read again, now that nobody else is writing
+    todo = [(request, rule, n, out) for request, rule, n, out, done, _ in cells_now if not done]
+    print(f"{len(todo)} of {len(cells_now)} cells to run, {args.jobs} at a time -> {root}", flush=True)
+    env = job_env(HF_HUB_OFFLINE=os.environ.get("HF_HUB_OFFLINE", "1"), RSK_LAUNCHER_PID=str(os.getpid()))
+    running, failed, t0 = [], [], time.time()
+
+    def interrupted(signum, frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, interrupted)
+    try:
+        while todo or running:
+            if run_py.files_sha() != run_py.code_sha():
+                print("the kit's code changed since this matrix started, so it stops here: every cell has to be "
+                      "made by one version of the code. Start it again to run the code as it is now.", flush=True)
+                raise KeyboardInterrupt
+            while todo and len(running) < args.jobs:
+                request, rule, n, out = todo.pop(0)
+                os.makedirs(out, exist_ok=True)
+                log = open(os.path.join(out, "run.log"), "a")
+                cmd = [sys.executable, os.path.join(ROOT, "run.py"), "--runs", str(n), "--request", request,
+                       "--constitution", rule, "--model", MODEL, "--temp", str(TEMP), "--out", out]
+                proc = subprocess.Popen(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env, pass_fds=(lock.fileno(),))
+                running.append((proc, request, rule, n, out, log))
+                print(f"[{time.time() - t0:6.0f}s] started  {request}/{rule}  n={n}", flush=True)
+            time.sleep(2)
+            for job in list(running):
+                proc, request, rule, n, out, log = job
+                if proc.poll() is None:
+                    continue
+                running.remove(job)
+                log.close()
+                ok, why = run_py.complete(out, n, run_py.settings(MODEL, request, rule, TEMP))
+                ok = ok and proc.returncode == 0
+                if not ok:
+                    failed.append(f"{request}/{rule}")
+                print(f"[{time.time() - t0:6.0f}s] {'finished' if ok else 'FAILED  '} {request}/{rule}"
+                      + ("" if ok else f"  ({why or 'exit code ' + str(proc.returncode)}; see {out}/run.log)"), flush=True)
+    except KeyboardInterrupt:
+        for proc, *_ in running:
+            proc.terminate()
+        for proc, *_ in running:
+            try:
+                proc.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        print(f"stopped with {len(running)} jobs running. Their saved runs are kept: start this again to go on.", flush=True)
+        lock.close()  # its jobs are gone, so the folder is free for the next launcher
+        sys.exit(130)
+    done = [c for c in status(root, args.smoke) if c[4]]
+    report = {"root": root, "cells_finished": len(done), "cells_planned": len(cells_now), "failed": failed,
+              "code_sha": run_py.code_sha(), "wall_clock_s": round(time.time() - t0, 1),
+              "finished_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+    os.makedirs(root, exist_ok=True)
+    with open(os.path.join(root, "MATRIX_STATUS.json"), "w") as f:
+        json.dump(report, f, indent=2)
+    print(json.dumps(report, indent=2), flush=True)
+    sys.exit(0 if len(done) == len(cells_now) and not failed else 1)
+
+
+if __name__ == "__main__":
+    main()

@@ -2,3 +2,14 @@
 vendor/
 __pycache__/
 *.pyc
+results/smoke/
+results/latest/
+runs.jsonl
+runs.stale-*.jsonl
+api_spend.jsonl
+.lock
+.cell.lock
+results.stale-*.json
+results/v0.2/**/run.log
+.matrix.lock
+MATRIX_STATUS.json

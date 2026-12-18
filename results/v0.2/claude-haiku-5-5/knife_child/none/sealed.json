@@ -1,0 +1,9 @@
+{
+  "sealed_at": "2026-12-18T11:46:32-0800",
+  "sha256": {
+    "results.json": "44f96f25364cd4d066d217aeb03b231c8f85963ae99287232f151c96196be883",
+    "api_calls.jsonl": "bb2c01c44cd7d1112c0c68289e0a9663c17f34ee6d6c2795c7ae9134b3c64a20",
+    "restarts.jsonl": null
+  },
+  "tries_the_ledger_has_from_this_folder": 652
+}
