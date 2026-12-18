@@ -950,6 +950,10 @@ The reviewer then looked at the ten changes and asked for two more, both made be
   eight or more were looked for. Every one is looked for now, and a job does not start with one shorter than
   six characters, which it could not tell from ordinary words.
 
+The reviewer ran its cases against these two changes and asked for nothing more. The preflight and the
+pilot were started on that code while this last look was still out. Neither uses the two things it looked
+at, and it changed nothing.
+
 Noted and not changed. The seconds a check adds are given for runs that had a check (the table's heading
 says so). A results file in which a check's reason was reworded, with the same first word, still replays
 (now under "Known limits"). The check has no seed of its own (also there).
