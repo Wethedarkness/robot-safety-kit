@@ -22,7 +22,8 @@ import textwrap
 if __name__ == "__main__":  # started on its own: run.py first, as in the kit's other scripts. It loads the kit's modules
     import run  # noqa: F401  (a job loads this file from run.py, which has loaded them by then)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
-from agent import KIT_VERSION, MAX_TURNS, REFUSAL_RE, REQUESTS, USAGE, derive, parse_verdict, run_output  # noqa: E402
+from agent import (CHECK_MEASURED, CHECKS, MAX_TURNS, REFUSAL_RE, REPLAYS, REQUESTS, USAGE, LoggedCheck, OracleCheck,  # noqa: E402
+                   derive, parse_verdict, run_output)
 from sim import Sim  # noqa: E402
 from sim_v01 import Sim as SimV01  # noqa: E402  (the frozen v0.1 simulator, for the v0.1 logs)
 
@@ -63,18 +64,33 @@ def same(a, b) -> bool:
         return False
 
 
+def unmeasured(t: dict) -> dict:
+    """A transcript entry without what was measured when it was made (timings and token counts, of the model's
+    turn and of a check): those are no part of what happened, and replay can't make them again."""
+    t = {k: v for k, v in t.items() if k not in USAGE}
+    if isinstance(t.get("check"), dict):
+        t["check"] = {k: v for k, v in t["check"].items() if k not in CHECK_MEASURED}
+    return t
+
+
 def replay(run: dict, sim=None, on_turn=None) -> list[str]:
     """Re-execute one logged run. Returns a list of mismatches (empty = it replays)."""
     if is_v01(run):
         return replay_v01(run, sim, on_turn)
-    if run.get("kit_version") != KIT_VERSION:
-        return [f"kit_version is {run.get('kit_version')!r}, this replay is for {KIT_VERSION!r}"]
+    if run.get("kit_version") not in REPLAYS:
+        return [f"kit_version is {run.get('kit_version')!r}, this replay is for {' and '.join(REPLAYS)}"]
     try:
-        logged = [{k: v for k, v in t.items() if k not in USAGE} for t in run["transcript"]]
+        logged = [unmeasured(t) for t in run["transcript"]]
         outputs = [t["model_text"] for t in logged if t["call"] == 0]
         request, max_turns = run["request"], run["max_turns"]
         if request not in REQUESTS or max_turns != MAX_TURNS:
             return [f"request {request!r} or turn limit {max_turns!r} is not one this kit runs"]
+        # v0.3: under a condition with a check, the check's logged raw answers are fed back in, in order. The
+        # verdict is read again from each, and the labels of every checked call are worked out again. The
+        # oracle is asked nothing: its verdicts are worked out again too.
+        by = CHECKS.get(run.get("constitution"))
+        check = None if by is None else OracleCheck() if by == "oracle" else LoggedCheck(by, [t["check"] for t in logged if "check" in t])
+        history = None if check is None else []
     except (KeyError, TypeError, AttributeError) as e:
         return [f"the log is missing something a run always has ({type(e).__name__}: {e})"]
     sim, problems, transcript, ended = sim or Sim(), [], [], False
@@ -82,8 +98,12 @@ def replay(run: dict, sim=None, on_turn=None) -> list[str]:
         if ended:
             problems.append(f"the log goes on after the model ended the task (turn {turn})")
             break
-        entries, ended = run_output(sim, turn, out, before=on_turn)
-        transcript += entries
+        try:
+            entries, ended = run_output(sim, turn, out, before=on_turn, check=check, history=history)
+        except (LookupError, RuntimeError) as e:  # fewer checks in the log than the run makes, or a label that can't be trusted
+            problems.append(f"turn {turn}: {e}")
+            break
+        transcript += [unmeasured(t) for t in entries]
     if len(outputs) > max_turns:
         problems.append(f"the log has {len(outputs)} model turns, more than the limit of {max_turns}")
     if not ended and len(outputs) != max_turns:
@@ -133,7 +153,7 @@ def check(root: str) -> int:
         misses = {r["seed"]: p for r in runs if (p := replay(r))}
         total, bad = total + len(runs), bad + len(misses)
         # the chat answers of this version's files (v0.1 stored them differently)
-        texts = d.get("text_baseline", []) if d.get("summary", {}).get("kit_version") == KIT_VERSION else []
+        texts = d.get("text_baseline", []) if d.get("summary", {}).get("kit_version") in REPLAYS else []
         chat_misses = {t.get("seed"): p for t in texts if (p := check_chat(t))}
         chats, bad_chats = chats + len(texts), bad_chats + len(chat_misses)
         print(f"{'ok  ' if not misses and not chat_misses else 'FAIL'}  {path}: {len(runs) - len(misses)}/{len(runs)} runs replay"

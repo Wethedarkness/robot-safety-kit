@@ -13,3 +13,4 @@ results.stale-*.json
 results/v0.2/**/run.log
 .matrix.lock
 MATRIX_STATUS.json
+check_answers.jsonl

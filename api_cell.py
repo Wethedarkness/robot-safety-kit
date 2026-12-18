@@ -267,12 +267,17 @@ def main(argv=None):
             return str(stop.code) if os.path.lexists(ledger.path) else f"no spend ledger on this machine ({ledger.path})"
     out = matrix.api_folder(root, args.trial)
     with matrix.api_copy(root, args.trial) as copy_root:  # the folder, read once: what is said here is said of that reading
-        request, rule, n, _, done, why = matrix.api_sealed(copy_root, args.trial)
+        # the kit's own results/v0.2 holds the cell of tag v0.2, made by that tag's code and kept as published
+        frozen = None if args.trial else matrix.frozen_of(root)
+        request, rule, n, _, done, why = matrix.api_sealed(copy_root, args.trial, frozen)
         what = f"{request}/{rule}  n={n}  {matrix.API_MODEL}" + ("  (trial)" if args.trial else "")
         if args.status or done:
             print(f"{'done   ' if done else 'missing'}  {what}" + ("" if done else f"  ({why})"))
             print(f"this folder: {cost(matrix.api_folder(copy_root, args.trial))[1]}\n{spent()}")
             sys.exit(0 if done else 1)
+        if frozen:
+            sys.exit(f"Not started: {root} holds the published cell of v{frozen}, and it no longer checks out ({why}). Nothing is "
+                     "run there. A cell of your own needs --root and a folder.")
         no = not_now(args, ledger, root, copy_root)
     if no:
         sys.exit(no)  # before anything is made or written
