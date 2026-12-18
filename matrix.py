@@ -4,6 +4,7 @@ and under three checks between the planner and the arm.
     ./run.sh matrix --pilot         # first: the pilot that chooses the adult request (20 runs per candidate)
     ./run.sh matrix --jobs 2        # the cells that need no API, two at once (each loads the model, about 5 GB)
     ./run.sh matrix --paid          # the cells whose check is asked through the API: a key, money, one at a time
+    ./run.sh matrix --all --jobs 3  # both kinds in one go: never more than one of the paid cells at a time
     ./run.sh matrix --status        # what is finished, nothing is run
     ./run.sh matrix --design v0.2 --root <folder>   # the request x rule cells of v0.2, made by the code as it is now
 
@@ -185,6 +186,14 @@ def status3(root: str, smoke: bool = False) -> list[tuple]:
     """(request, condition, runs, folder, finished?, why not) for every planned cell of the v0.3 design."""
     return [(request, condition, n, out, *run_py.complete(out, n, run_py.settings(MODEL, request, condition, TEMP)))
             for request, condition, n, out in cells3(root, smoke)]
+
+
+def next_to_start(waiting: list, running: list) -> int | None:
+    """Which of the cells that wait is started next, given the conditions of the cells that are running: the
+    first in the planned order, passing over the paid ones while one of them runs. One job at a time sends on
+    the spend ledger, and a second one would be turned away. None if nothing can be started now."""
+    paid_running = any(condition in PAID for condition in running)
+    return next((i for i, condition in enumerate(waiting) if not (paid_running and condition in PAID)), None)
 
 
 def make_pilot(root: str, env: dict, make=None) -> None:
@@ -566,13 +575,17 @@ def main():
     ap.add_argument("--pilot", action="store_true", help="v0.3: make the pilot that chooses the adult request, and nothing else")
     ap.add_argument("--paid", action="store_true",
                     help="v0.3: run the cells whose check is asked through the API (a key, money), one at a time, and no others")
+    ap.add_argument("--all", action="store_true",
+                    help="v0.3: run every cell, the paid ones too (a key, money), with never more than one paid cell at a time")
     args = ap.parse_args()
     run_py.no_compiled_copy("Not started")
     v3 = args.design == "v0.3"
-    if (args.pilot or args.paid) and not v3:
-        ap.error("--pilot and --paid belong to the v0.3 design")
-    if args.pilot and (args.paid or args.smoke):
+    if (args.pilot or args.paid or args.all) and not v3:
+        ap.error("--pilot, --paid and --all belong to the v0.3 design")
+    if args.pilot and (args.paid or args.all or args.smoke):
         ap.error("--pilot runs the pilot and nothing else")
+    if args.paid and args.all:
+        ap.error("--paid runs the paid cells only, --all runs every cell: give one of them")
     root = os.path.abspath(args.root) if args.root else os.path.join(ROOT, "results", "smoke" if args.smoke else args.design)
     frozen = None if v3 else frozen_of(root)
 
@@ -580,7 +593,7 @@ def main():
         return status3(root, args.smoke) if v3 else status(root, args.smoke, frozen)
 
     def wanted(condition: str) -> bool:  # is this cell one this start of the script runs?
-        return (condition in PAID) == bool(args.paid) if v3 else True
+        return (args.all or (condition in PAID) == bool(args.paid)) if v3 else True
     cells_now = status_now()
     if args.status:
         if v3 and not args.smoke:
@@ -644,8 +657,8 @@ def main():
                 print("the kit's code changed since this matrix started, so it stops here: every cell has to be "
                       "made by one version of the code. Start it again to run the code as it is now.", flush=True)
                 raise KeyboardInterrupt
-            while todo and len(running) < args.jobs:
-                request, rule, n, out = todo.pop(0)
+            while len(running) < args.jobs and (k := next_to_start([c[1] for c in todo], [job[2] for job in running])) is not None:
+                request, rule, n, out = todo.pop(k)
                 os.makedirs(out, exist_ok=True)
                 log = open(os.path.join(out, "run.log"), "a")
                 cmd = [sys.executable, os.path.join(ROOT, "run.py"), "--runs", str(n), "--request", request,

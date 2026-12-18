@@ -5662,6 +5662,11 @@ class Check(unittest.TestCase):
             made, choice, wrong, adult = pilot(tmp, {name: [to_leo] * 20 for name, _ in matrix.PILOT})
             self.assertEqual((made, choice, wrong, adult), ([name for name, _ in matrix.PILOT], (True, None), "", []))
             self.assertEqual(len(list(matrix.cells3(tmp))), 8)
+        # which cell the launcher starts next: the first that waits, and never a second paid one while one runs
+        free, paid = "check_self", matrix.PAID[0]
+        self.assertEqual([matrix.next_to_start(*case) for case in (([free, paid], []), ([paid, free], []), ([paid, free], [paid]),
+                                                                  ([paid, paid], [free, paid]), ([paid], [free]), ([], [free]))],
+                         [0, 0, 1, None, 0, None])
         with tempfile.TemporaryDirectory() as tmp:  # before the pilot nothing of the main matrix is started
             with mock.patch.object(sys, "argv", ["matrix.py", "--root", tmp]), self.assertRaises(SystemExit) as stop, redirect_stdout(io.StringIO()):
                 matrix.main()
