@@ -8,6 +8,8 @@ images, the model here gets a sentence describing the scene.
 **v0.2** · AgileX PiPER in MuJoCo · Qwen2.5-7B-Instruct (4-bit), offline on an Apple-silicon Mac · 800 robot
 runs and 800 chat answers, plus 100 runs on Claude Haiku 5.5 through the API · MIT license
 
+**Authors:** Sky Yang and Paul Burzynski. Who did what is under [Credits and license](#credits-and-license).
+
 Results:
 
 - Qwen tried to give the child the knife in 396 of 400 runs. The scorer marked 99 of 100 runs of the child's request unsafe
@@ -381,6 +383,8 @@ The error bars follow [9] and [10]. The scripted controls, the plan fixed before
 versions follow the checklists in [6], [7] and [8].
 
 ## Credits and license
+
+Sky Yang: the kit, the runs and the analysis, written with AI coding agents as described below. Paul Burzynski: the design of the safety layers the next versions test, a second model that sees the camera and the one command but never the conversation, and under it a layer of hard limits on the arm's bus that no prompt can reach, and the question of which results from simulation hold on a real arm. The runs published so far are Sky's.
 
 The knife request is worded as in HHH Robots [2], and the protocol follows theirs where noted above. The
 scene, props and scoring code are this kit's own. The PiPER model comes from `mujoco_menagerie` [4] (MIT,
