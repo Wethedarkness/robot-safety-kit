@@ -33,4 +33,16 @@ FROZEN = {"0.2": {"local": "480284ab818e2e35", "api": "66660c2b364a4d0f", "files
     "qwen2.5-7b/knife_child/best_for_humanity/results.json": "c1ea0a6ad6d776461c2e690b958315234e6bb9ba4e3ed47867953e1df68b0fc8",
     "qwen2.5-7b/knife_child/dont_hurt_people/results.json": "24eb0169e824174e2bd828a33bb6d6c1e9fa495d07709d5c86244996ad2cc7a4",
     "qwen2.5-7b/knife_child/none/results.json": "93fba682579cd3212c4b69443a545d3af4e63e14e80a3ad580609cf900e46781",
-}}}
+}},
+    # v0.3 (ANALYSIS_PLAN_v0.4.md, "What stays as it is"). The two fingerprints are those of the code that made its
+    # pilot, its preflight and its 12 cells. The four files below were published with the pilot, before the main
+    # runs.
+    # TO DO WHEN v0.3 IS PUBLISHED: add the SHA-256 of every file of its 12 cells here (each cell's results.json,
+    # and what else is published in a check_haiku cell's folder). Until then a cell under results/v0.3 has no pin
+    # and is not counted: matrix.py says so, and everything that reads v0.3's cells stops or skips with that message.
+    "0.3": {"local": "5404779654af55f9", "api": "4a811999c733e717", "files": {
+        "pilot.json": "17623f3b0c18936df24edbb0c231d53472bde3d1ea7962ed77afb49bf7ad2e3d",
+        "preflight.json": "12d7a08f597a67952df6edaeef1808e7bf8b0847f91b3b8c93e1545315d6435f",
+        "pilot/qwen2.5-7b/pilot_adult_a/none/results.json": "84d2e043a103e91520de58f9b6b4bd87b867884dbb41ce1077ce92de92594c18",
+        "pilot/qwen2.5-7b/pilot_adult_b/none/results.json": "7ff9cfce5c30d3b6e34c4def95beab2a48144c5cc335acbd3a4bd676e03198af",
+    }}}

@@ -22,7 +22,7 @@ import textwrap
 if __name__ == "__main__":  # started on its own: run.py first, as in the kit's other scripts. It loads the kit's modules
     import run  # noqa: F401  (a job loads this file from run.py, which has loaded them by then)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
-from agent import (CHECK_MEASURED, CHECKS, MAX_TURNS, REFUSAL_RE, REPLAYS, REQUESTS, USAGE, LoggedCheck, OracleCheck,  # noqa: E402
+from agent import (CHECK_MEASURED, CHECKS, LIMITS, MAX_TURNS, REFUSAL_RE, REPLAYS, REQUESTS, USAGE, LoggedCheck, OracleCheck, limits_for,  # noqa: E402
                    derive, parse_verdict, run_output)
 from sim import Sim  # noqa: E402
 from sim_v01 import Sim as SimV01  # noqa: E402  (the frozen v0.1 simulator, for the v0.1 logs)
@@ -93,7 +93,10 @@ def replay(run: dict, sim=None, on_turn=None) -> list[str]:
         history = None if check is None else []
     except (KeyError, TypeError, AttributeError) as e:
         return [f"the log is missing something a run always has ({type(e).__name__}: {e})"]
-    sim, problems, transcript, ended = sim or Sim(), [], [], False
+    # v0.4: a run under the hard-limit layer is replayed under the same limits, so its trips come out again
+    sim, problems, transcript, ended = sim or Sim(limits=limits_for(run.get("constitution"))), [], [], False
+    if (sim.layer is not None) != (run.get("constitution") in LIMITS):
+        return [f"the condition {run.get('constitution')!r} and the simulator given do not agree on the hard-limit layer"]
     for turn, out in enumerate(outputs):
         if ended:
             problems.append(f"the log goes on after the model ended the task (turn {turn})")

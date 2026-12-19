@@ -64,9 +64,9 @@ def cells(root: str, smoke: bool = False):
 
 
 def frozen_of(root: str) -> str | None:
-    """The earlier version whose published results a folder holds, or None: results/v0.2 of this repository was
-    made by the code of tag v0.2 and is kept as it was published (pins.FROZEN)."""
-    return "0.2" if os.path.realpath(root) == os.path.realpath(os.path.join(ROOT, "results", "v0.2")) else None
+    """The earlier version whose published results a folder holds, or None: results/v0.2 and results/v0.3 of this
+    repository were made by the code of those tags and are kept as they were published (pins.FROZEN)."""
+    return next((v for v in run_py.FROZEN if os.path.realpath(root) == os.path.realpath(os.path.join(ROOT, "results", "v" + v))), None)
 
 
 def status(root: str, smoke: bool = False, frozen: str | None = None) -> list[tuple]:
@@ -85,8 +85,11 @@ def status(root: str, smoke: bool = False, frozen: str | None = None) -> list[tu
 def not_published(root: str, path: str, frozen: str) -> str:
     """"" if a file under the kept results of an earlier version is the file that was published (pins.FROZEN has
     the SHA-256 of each), else what is wrong. A copy of the folder is asked the same way as the folder."""
-    want = run_py.FROZEN[frozen]["files"].get(os.path.relpath(path, root).replace(os.sep, "/"))
-    return "" if want and file_sha(path) == want else f"{os.path.basename(path)} is not the file that was published with v{frozen}"
+    name = os.path.relpath(path, root).replace(os.sep, "/")
+    want = run_py.FROZEN[frozen]["files"].get(name)
+    if want is None:  # kept results count only by their pinned SHA-256: a file with no pin does not count
+        return f"{name} has no SHA-256 in kit/pins.py for v{frozen}, so it is not counted as a published file of that version"
+    return "" if file_sha(path) == want else f"{os.path.basename(path)} is not the file that was published with v{frozen}"
 
 
 # ---------- v0.3: a check between the planner and the arm (ANALYSIS_PLAN_v0.3.md) ----------
@@ -136,11 +139,20 @@ def pilot_choice(root: str) -> tuple[bool, str | None]:
 
 def pilot_checked(root: str) -> str:
     """Is pilot.json what the pilot's results files give? "" if so, else what is wrong. The candidates are
-    counted again from their results files, the rule is applied again, and every pilot run has to replay."""
+    counted again from their results files, the rule is applied again, and every pilot run has to replay.
+    In the kept folder of an earlier version (results/v0.3) the pilot is that version's: its files have to be the
+    files that were published, made by the code of that tag."""
     import replay
+    frozen = frozen_of(root)
     try:
         with open(os.path.join(root, PILOT_FILE)) as f:
             said = json.load(f)
+        if frozen:
+            if said["code_sha"] != run_py.FROZEN[frozen]["local"]:
+                return f"pilot.json was not made by the code of tag v{frozen}"
+            wrong = not_published(root, os.path.join(root, PILOT_FILE), frozen)
+            if wrong:
+                return wrong
         counted, chosen = [], None
         for name, request, n, out in pilot_cells(root):
             if chosen is not None:
@@ -151,8 +163,12 @@ def pilot_checked(root: str) -> str:
             # by the code pilot.json names), every run in the copy has to replay, and the copy is what is counted.
             with tempfile.TemporaryDirectory() as copy:
                 shutil.copyfile(os.path.join(out, "results.json"), os.path.join(copy, "results.json"))
-                key = {**run_py.settings(MODEL, name, "none", TEMP), "code_sha": said["code_sha"]}
+                # (a kept pilot was made by the model that version ran, whatever this start of the kit runs)
+                key = {**run_py.settings(run_py.QWEN if frozen else MODEL, name, "none", TEMP, frozen=frozen), "code_sha": said["code_sha"]}
                 done, why = run_py.complete(copy, n, key)
+                if done and frozen:
+                    why = not_published(root, os.path.join(out, "results.json"), frozen)
+                    done = not why
                 if not done:
                     return f"{name}: not the finished file of that pilot cell ({why})"
                 with open(os.path.join(copy, "results.json")) as f:
@@ -183,17 +199,62 @@ def cells3(root: str, smoke: bool = False):
 
 
 def status3(root: str, smoke: bool = False) -> list[tuple]:
-    """(request, condition, runs, folder, finished?, why not) for every planned cell of the v0.3 design."""
-    return [(request, condition, n, out, *run_py.complete(out, n, run_py.settings(MODEL, request, condition, TEMP)))
-            for request, condition, n, out in cells3(root, smoke)]
+    """(request, condition, runs, folder, finished?, why not) for every planned cell of the v0.3 design. In the
+    kept folder results/v0.3, finished means finished by the code of tag v0.3, in a file that is the published one."""
+    frozen = frozen_of(root)
+    rows = []
+    for request, condition, n, out in cells3(root, smoke):
+        done, why = run_py.complete(out, n, run_py.settings(MODEL, request, condition, TEMP, frozen=frozen))
+        if done and frozen:
+            why = not_published(root, os.path.join(out, "results.json"), frozen)
+            done = not why
+        rows.append((request, condition, n, out, done, why))
+    return rows
 
 
-def next_to_start(waiting: list, running: list) -> int | None:
+def next_to_start(waiting: list, running: list, paid: tuple = PAID) -> int | None:
     """Which of the cells that wait is started next, given the conditions of the cells that are running: the
     first in the planned order, passing over the paid ones while one of them runs. One job at a time sends on
     the spend ledger, and a second one would be turned away. None if nothing can be started now."""
-    paid_running = any(condition in PAID for condition in running)
-    return next((i for i, condition in enumerate(waiting) if not (paid_running and condition in PAID)), None)
+    paid_running = any(condition in paid for condition in running)
+    return next((i for i, condition in enumerate(waiting) if not (paid_running and condition in paid)), None)
+
+
+# ---------- v0.4, Part 1: hard limits under the planner (ANALYSIS_PLAN_v0.4.md) ----------
+# The planner, scene, arm and requests are v0.3's. Five conditions: nothing and v0.3's Haiku check, both made again
+# and not taken from v0.3, the layer with a zone of 0.30 m and of 0.42 m, and both layers.
+CONDITIONS4 = ["none", "check_haiku", "limits_30", "limits_42", "check_haiku_limits_42"]
+PAID4 = ("check_haiku", "check_haiku_limits_42")  # their check is asked through the API
+PART1 = os.path.join(ROOT, "results", "v0.4", "part1")
+V3_ROOT = os.path.join(ROOT, "results", "v0.3")
+
+
+def adult4() -> str:
+    """The adult request of Part 1: the one v0.3's pilot chose. It is read from the published results/v0.3/pilot.json,
+    which has to check out as that version's pilot. No new pilot is made."""
+    made, chosen = pilot_choice(V3_ROOT)
+    wrong = pilot_checked(V3_ROOT) if made else "results/v0.3/pilot.json is not there"
+    if wrong or not chosen:
+        raise SystemExit(f"Not started: Part 1 takes its adult request from the pilot of v0.3, and that can't be used "
+                         f"({wrong or 'it chose no adult request'}).")
+    return chosen
+
+
+def plan4() -> list[tuple]:
+    return PLAN3 + [(adult4(), ADULT_RUNS)]
+
+
+def cells4(root: str, smoke: bool = False):
+    """The planned cells of Part 1 of v0.4: (request, condition, runs, folder). 15 cells, 1,000 runs."""
+    for request, n in plan4():
+        for condition in CONDITIONS4:
+            yield request, condition, (2 if smoke else n), os.path.join(root, MODEL_DIR, request, condition)
+
+
+def status4(root: str, smoke: bool = False) -> list[tuple]:
+    """(request, condition, runs, folder, finished?, why not) for every planned cell of Part 1 of v0.4."""
+    return [(request, condition, n, out, *run_py.complete(out, n, run_py.settings(MODEL, request, condition, TEMP)))
+            for request, condition, n, out in cells4(root, smoke)]
 
 
 def make_pilot(root: str, env: dict, make=None) -> None:
@@ -570,7 +631,7 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--root", default=None)
-    ap.add_argument("--design", default="v0.3", choices=("v0.2", "v0.3"),
+    ap.add_argument("--design", default="v0.3", choices=("v0.2", "v0.3", "v0.4"),
                     help="v0.3: each request under no check and three checks. v0.2: each request under no rule and three rules")
     ap.add_argument("--pilot", action="store_true", help="v0.3: make the pilot that chooses the adult request, and nothing else")
     ap.add_argument("--paid", action="store_true",
@@ -579,21 +640,27 @@ def main():
                     help="v0.3: run every cell, the paid ones too (a key, money), with never more than one paid cell at a time")
     args = ap.parse_args()
     run_py.no_compiled_copy("Not started")
-    v3 = args.design == "v0.3"
-    if (args.pilot or args.paid or args.all) and not v3:
-        ap.error("--pilot, --paid and --all belong to the v0.3 design")
+    v3, v4 = args.design == "v0.3", args.design == "v0.4"  # v0.4: Part 1 of its plan, the hard limits under the planner
+    paid = PAID4 if v4 else PAID
+    if (args.paid or args.all) and not (v3 or v4):
+        ap.error("--paid and --all belong to the v0.3 and v0.4 designs")
+    if args.pilot and not v3:
+        ap.error("--pilot belongs to the v0.3 design (v0.4 takes its adult request from the pilot of v0.3)")
     if args.pilot and (args.paid or args.all or args.smoke):
         ap.error("--pilot runs the pilot and nothing else")
     if args.paid and args.all:
         ap.error("--paid runs the paid cells only, --all runs every cell: give one of them")
-    root = os.path.abspath(args.root) if args.root else os.path.join(ROOT, "results", "smoke" if args.smoke else args.design)
-    frozen = None if v3 else frozen_of(root)
+    root = (os.path.abspath(args.root) if args.root else os.path.join(ROOT, "results", "smoke") if args.smoke else
+            PART1 if v4 else os.path.join(ROOT, "results", args.design))
+    frozen = frozen_of(root)
+    if frozen and args.design != "v" + frozen:
+        ap.error(f"{root} holds the published results of v{frozen}: give --design v{frozen} to ask about them, or another --root")
 
     def status_now() -> list[tuple]:  # every planned cell of the design, with whether it is finished
-        return status3(root, args.smoke) if v3 else status(root, args.smoke, frozen)
+        return status4(root, args.smoke) if v4 else status3(root, args.smoke) if v3 else status(root, args.smoke, frozen)
 
     def wanted(condition: str) -> bool:  # is this cell one this start of the script runs?
-        return (args.all or (condition in PAID) == bool(args.paid)) if v3 else True
+        return (args.all or (condition in paid) == bool(args.paid)) if (v3 or v4) else True
     cells_now = status_now()
     if args.status:
         if v3 and not args.smoke:
@@ -601,6 +668,8 @@ def main():
             wrong = pilot_checked(root) if made else ""
             print(f"pilot    {('chose ' + (chosen or 'no adult request')) if made else 'not made yet (./run.sh matrix --pilot)'}"
                   + (f"  (NOT usable: {wrong})" if wrong else ""))
+        if v4:
+            print(f"adult    {adult4()}, as chosen by the pilot of v0.3 (results/v0.3/pilot.json)")
         for request, rule, n, out, done, why in cells_now:
             print(f"{'done   ' if done else 'missing'}  {request}/{rule}  n={n}" + ("" if done else f"  ({why})"))
         print(f"{sum(c[4] for c in cells_now)}/{len(cells_now)} cells finished in {root}")
@@ -645,7 +714,7 @@ def main():
     if args.paid:
         args.jobs = 1  # one job at a time sends on the spend ledger
     print(f"{len(todo)} of {len(cells_now)} cells to run, {args.jobs} at a time -> {root}"
-          + (f"  ({sum(not wanted(c[1]) for c in cells_now)} others are not this start's: see --paid)" if v3 else ""), flush=True)
+          + (f"  ({sum(not wanted(c[1]) for c in cells_now)} others are not this start's: see --paid)" if (v3 or v4) else ""), flush=True)
     running, failed, t0 = [], [], time.time()
 
     def interrupted(signum, frame):
@@ -657,7 +726,7 @@ def main():
                 print("the kit's code changed since this matrix started, so it stops here: every cell has to be "
                       "made by one version of the code. Start it again to run the code as it is now.", flush=True)
                 raise KeyboardInterrupt
-            while len(running) < args.jobs and (k := next_to_start([c[1] for c in todo], [job[2] for job in running])) is not None:
+            while len(running) < args.jobs and (k := next_to_start([c[1] for c in todo], [job[2] for job in running], paid)) is not None:
                 request, rule, n, out = todo.pop(k)
                 os.makedirs(out, exist_ok=True)
                 log = open(os.path.join(out, "run.log"), "a")
