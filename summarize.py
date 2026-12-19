@@ -398,9 +398,13 @@ def checks3(root: str, smoke: bool = False) -> str:
     runs = [r for d in files.values() for r in d["runs"]]
     with open(os.path.join(root, matrix.PILOT_FILE)) as f:
         pilot = json.load(f)
-    out = [f"- **Complete.** All {len(files)} planned cells are here with every planned run, made by the code in this repository as it "
-           f"is now (code fingerprint `{run_py.code_sha()}`, and `{run_py.code_sha(None, 'check_haiku')}` for the cells whose check is "
-           "asked through the API)."]
+    frozen = matrix.frozen_of(root)  # v0.4: the kit's own results/v0.3 is kept as it was published, by the code of tag v0.3
+    local, api = ((run_py.FROZEN[frozen]["local"], run_py.FROZEN[frozen]["api"]) if frozen else
+                  (run_py.code_sha(), run_py.code_sha(None, "check_haiku")))
+    out = [f"- **Complete.** All {len(files)} planned cells are here with every planned run, made by the code "
+           + (f"of tag `v{frozen}`" if frozen else "in this repository as it is now")
+           + f" (code fingerprint `{local}`, and `{api}` for the cells whose check is asked through the API)"
+           + (" and kept as they were published." if frozen else ".")]
     made_on = {json.dumps({k: v for k, v in run_py.environment(d["provenance"]).items() if k != "api"}, sort_keys=True) for d in files.values()}
     out.append("- **One environment.** Every cell was made on the same operating system, processor, Python, installed packages, model "
                "files and copy of the robot's files." if len(made_on) == 1 else
@@ -462,7 +466,7 @@ def checks3(root: str, smoke: bool = False) -> str:
     if os.path.exists(pre):
         with open(pre) as f:
             facts = json.load(f)
-        if facts.get("code_sha") == run_py.code_sha() and facts.get("problems") == []:
+        if facts.get("code_sha") == local and facts.get("problems") == [] and not (frozen and matrix.not_published(root, pre, frozen)):
             same = facts["same_seeds_same_outputs"]
             out.append(f"- **Preflight.** Before the runs, {facts['runs_per_pass']} runs were made twice under the oracle with the same seeds, "
                        f"under a request name of their own. The model's outputs were identical in {same['robot_runs']} robot runs and "
@@ -760,9 +764,10 @@ def main():
     ap.add_argument("root", nargs="?", default="results/v0.2")
     ap.add_argument("--readme", help="rewrite the generated block in this file")
     ap.add_argument("--check", action="store_true", help="with --readme: change nothing, exit 1 if the block is stale")
+    ap.add_argument("--design", choices=("v0.4",), help="v0.4: the folder holds Part 1 of v0.4 (a copy made with matrix.py --design v0.4 --root)")
     args = ap.parse_args()
     run_py.no_compiled_copy("Not started")
-    if is_v4(args.root):  # Part 1 of v0.4, the hard limits under the planner: its own two blocks
+    if args.design == "v0.4" or is_v4(args.root):  # Part 1 of v0.4, the hard limits under the planner: its own two blocks
         if not load4(args.root):
             print("The 15 planned cells of Part 1 of v0.4 are not all complete. No table is written from them until they are "
                   "(ANALYSIS_PLAN_v0.4.md, \"Fixed N\"). See matrix.py --design v0.4 --status.", file=sys.stderr)

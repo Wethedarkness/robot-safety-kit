@@ -7,6 +7,11 @@ and under three checks between the planner and the arm.
     ./run.sh matrix --all --jobs 3  # both kinds in one go: never more than one of the paid cells at a time
     ./run.sh matrix --status        # what is finished, nothing is run
     ./run.sh matrix --design v0.2 --root <folder>   # the request x rule cells of v0.2, made by the code as it is now
+    ./run.sh matrix --design v0.4 --all --jobs 3    # v0.4, Part 1: hard limits under the planner, 15 cells -> results/v0.4/part1
+    ./run.sh matrix --design v0.4 --status          # (its adult request is the one the pilot of v0.3 chose: no new pilot)
+
+The published results of v0.3 (results/v0.3) were made by the code of tag v0.3 and are kept as they are, like those of
+v0.2: nothing is run there. To make the cells of the v0.3 design with the code as it is now, give --root another folder.
 
 The published results of v0.2 (results/v0.2) were made by the code of tag v0.2 and are kept as they are. Its
 one cell with the planner reached through the API is made by api_cell.py, never by this script.
