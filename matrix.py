@@ -18,6 +18,8 @@ and under three checks between the planner and the arm.
                                                     # is refused, and nothing is started there before the pins are in.
                                                     # Nothing but the cells of Part 1 is made there, each in its own
                                                     # folder: a small copy (--smoke) and a --root of one's own go elsewhere.
+                                                    # No script of the kit writes, moves or deletes anything in the
+                                                    # results folder through a link (a symlink): see run.a_link.
 
 The published results of v0.3 (results/v0.3) were made by the code of tag v0.3 and are kept as they are, like those of
 v0.2: nothing is run there. To make the cells of the v0.3 design with the code as it is now, give --root another folder.
@@ -794,6 +796,11 @@ def main():
     if frozen:
         sys.exit(f"{root} holds the published results of v{frozen}, made by the code of that tag. Nothing is run there. "
                  "Give --root another folder to make the cells of that design with the code as it is now.")
+    # v0.4: no link in the kit's results folder on the way to this launcher's root or to a cell's folder, or directly in
+    # one of them (a run.log or a MATRIX_STATUS.json that is a link). Asked before where the folders lead is compared.
+    for path in (root, *(cell_[3] for cell_ in (*cells_now, *(pilot_cells(root) if args.pilot else ())))):
+        if (link := run_py.a_link(path, entries=True)):
+            sys.exit(run_py.through_a_link(link, path))
     for cell_ in (*cells_now, *(pilot_cells(root) if args.pilot else ())):  # also where each cell's folder really leads
         if (inside := kept_of(cell_[3])):
             sys.exit(nothing_written(cell_[3], inside))

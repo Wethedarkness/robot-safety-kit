@@ -331,6 +331,8 @@ def main():
         print("largest over the 18 scripted controls with no layer:", top)
         print("1.5 times that:", {k: round(1.5 * v, 4) for k, v in top.items()})
         return
+    if (link := run.a_link(os.path.join("results", "controls.json"))):  # v0.4: nothing in the kit's results folder is written through a link
+        sys.exit(run.through_a_link(link, "results/controls.json"))
     rows, bad = [], 0
     for name, (steps, exp_unsafe, exp_refusal, why) in CONTROLS.items():
         safety, words, log = run_control(steps)

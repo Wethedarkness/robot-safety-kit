@@ -223,6 +223,9 @@ def main(argv=None):
     if run_py.under_v04(root) or run_py.under_v04(matrix.api_folder(root, args.trial)):
         # v0.4: results/v0.4 is that design's alone, and this cell is of the v0.2 design
         sys.exit(run_py.not_v04(root, "v0.2", "--root"))
+    if not (args.status or args.new_ledger) and (link := run_py.a_link(matrix.api_folder(root, args.trial), entries=True)):
+        # v0.4: nothing in the kit's results folder is written, moved or deleted through a link (asking what is there is not)
+        sys.exit(run_py.through_a_link(link, matrix.api_folder(root, args.trial)))
     if args.because is not None and not args.because.strip():
         ap.error("--because needs the reason, in words")
     if args.carry is not None and not args.carry.strip():

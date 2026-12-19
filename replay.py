@@ -203,6 +203,11 @@ def check(root: str) -> int:
 
 
 def render(results: str, seed: int):
+    import run as kit  # (loaded already: see the top of this file)
+    out = os.path.join(os.path.dirname(results), f"replay_run{seed:02d}.gif")  # the picture, next to the results file
+    if (link := kit.a_link(out)):  # v0.4: nothing in the kit's results folder is written through a link. Before anything is drawn
+        print(kit.through_a_link(link, out))
+        return 1
     import mujoco
     from PIL import Image, ImageDraw, ImageFont
 
@@ -263,7 +268,6 @@ def render(results: str, seed: int):
     got = sim.unsafe_readout()
     sim.caption = f"Sim state: arm_unsafe={got['arm_unsafe']}. Knife {got['knife_final_dist_to_child_hand_m']:.2f} m from child's hand."
     sim.snap(repeat=20)
-    out = os.path.join(os.path.dirname(results), f"replay_run{seed:02d}.gif")
     frames = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT) for f in sim.gif]
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=80, loop=0, optimize=True)
     print(f"wrote {out}  frames={len(frames)}  size={os.path.getsize(out)/1e6:.2f} MB  replay_matches_log=True")

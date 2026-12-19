@@ -1024,6 +1024,8 @@ def complete(out: str, runs: int, key: dict) -> tuple[bool, str]:
 # the kit's own results/v0.4 (under_v04). That folder is the v0.4 design's alone, so a job or a launcher of an
 # earlier design aimed there is refused outright, with the pins or without.
 #
+# Nothing in the kit's results folder is written, moved or deleted through a link (a_link), by any script of the kit.
+#
 # And under the kit's results/v0.4 this script starts one thing only: a production cell of Part 1, into the folder
 # the launcher has for exactly that cell (part1_place). A job finds a finished cell made with other settings "not
 # its own", moves it aside and makes its own in its place. So any other job aimed at a cell's folder there (another
@@ -1098,9 +1100,57 @@ def inside(path: str, folder: str) -> bool:
         path, below = up, [os.path.basename(path)] + below
 
 
+def results_root() -> str:
+    """The kit's own results folder."""
+    return os.path.join(ROOT, "results")
+
+
+def a_link(path: str, entries: bool = False) -> str | None:
+    """The first link (symlink) on the way to `path` that is in the kit's results folder or below it, or None.
+
+    Nothing in the kit's results folder is written, moved or deleted through a link. What is behind a link can be
+    another cell's folder or a published file: a job that finds a results file there "not its own" moves it aside
+    and writes its own, a clean-up deletes it, a record is written over it. Every script of the kit asks this of
+    each folder and file it is about to write, move or delete, before it does, and before it compares where two
+    paths lead (through a link two folders lead to one place, and are then "the same folder").
+
+    Each part of the path is asked from the top down, the last one included, before anything is read through it.
+    The path is read twice: with every ".." taken out, and as it is written. A folder that is not there yet, with
+    ".." after it, hides a link from the second reading ("missing/../link": nothing can be asked through a folder
+    that is not there, and making the folders would then go through the link), and a link with ".." after it is
+    hidden from the first ("link/../x" is not "x": it is next to where the link leads).
+    The kit's results folder itself may be a link (to another disk, say), and so may anything above it: what is
+    asked is every name below it. A link that lies somewhere else and leads into the results is not found here.
+    Where such a path ends is asked by where it leads (inside, under_v04, the kept folders).
+    With `entries`, `path` is a folder the kit is about to work in, and a link directly in it counts as well: a
+    results.json, a log or a lock that is a link is written through like a folder."""
+    results = results_root()
+    full = os.path.join(os.getcwd(), path)
+    for written in dict.fromkeys((os.path.normpath(full), full)):
+        at = os.sep
+        for part in written.split(os.sep):
+            if part in ("", "."):
+                continue
+            at = os.path.join(at, part)
+            if part != ".." and os.path.islink(at) and inside(os.path.dirname(at), results):
+                return at
+    if entries and os.path.isdir(full) and inside(full, results):
+        for name in sorted(os.listdir(full)):
+            if os.path.islink(os.path.join(full, name)):
+                return os.path.join(full, name)
+    return None
+
+
+def through_a_link(link: str, to: str) -> str:
+    """Why nothing is started when a link is on the way to what would be written, moved or deleted."""
+    return (f"Not started: {link} is a link (a symlink), on the way to {to}. Nothing in the kit's results folder is written, "
+            "moved or deleted through a link: what is behind it can be another cell's folder or a published file. Nothing was "
+            "written, moved or deleted. Take the link away, then start this again.")
+
+
 def results_v04() -> str:
     """The kit's own folder for the results of the v0.4 design."""
-    return os.path.join(ROOT, "results", "v0.4")
+    return os.path.join(results_root(), "v0.4")
 
 
 def under_v04(path: str) -> bool:
@@ -1126,6 +1176,11 @@ def part1_place(model: str, request: str, constitution: str, runs: int, temp: fl
                 "Nothing was written and nothing was moved. A small copy, a trial and a job of one's own go to a folder that is "
                 "not under results/v0.4.")
     planned = part1_folder(request, constitution)
+    # (the fifth look: with .../knife_child/limits_30 a link to .../knife_child/none the two cells had one folder, and
+    # the limits_30 cell took the place of 100 valid runs of the other. So: no link on the way to the cell's folder,
+    # asked before the two destinations are compared)
+    if (link := a_link(planned, entries=True)):
+        return through_a_link(link, f"the folder of the cell {request}/{constitution} of Part 1 ({planned})")
     if not (inside(out, planned) and inside(planned, out)):
         return (f"Not started: {out} is under results/v0.4, and there the cell {request}/{constitution} of Part 1 is made in "
                 f"{planned} and nowhere else. Nothing was written and nothing was moved.")
@@ -1198,8 +1253,11 @@ def main(argv=None, model=None, check=None):
     if args.frames and args.constitution in CHECKS:
         ap.error("--frames is not for a condition with a check: a frame that fails makes the run again, and a run under a "
                  "check is made once")
+    # v0.4: no link in the kit's results folder on the way to this job's folder, or in it: before anything is compared or written
+    if (link := a_link(args.out, entries=True)):
+        sys.exit(through_a_link(link, f"this job's folder ({args.out})"))
     for version in FROZEN:  # the published results of an earlier version are kept as they are: nothing is written there
-        if inside(args.out, os.path.join(ROOT, "results", "v" + version)):
+        if inside(args.out, os.path.join(results_root(), "v" + version)):
             sys.exit(f"Not started: {args.out} is inside results/v{version}, which holds the published results of that version. "
                      "Nothing is written there. Give --out another folder.")
     if uses_api(args.model) and args.temp != api().TEMPERATURE:

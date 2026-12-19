@@ -14,6 +14,9 @@ are reported and are no fault, since a planner that is blocked again and again m
 also reports whether the two passes gave the same model outputs: sampling is seeded, but a GPU does not
 promise the same floats every time, so this is printed as a fact, not a pass/fail.
 Writes what it found to results/v0.4/part1/preflight.json (the record of v0.3's preflight stays as published).
+Before it cleans up or writes anything it stops if a link (a symlink) is on the way to its two folders in
+results/smoke or to that record, or if one of them leads into results/v0.2 or results/v0.3: what it would
+delete or write over there could be a published file.
 """
 from __future__ import annotations
 
@@ -106,6 +109,17 @@ def check(first: str, second: str, runs: int = 2, model: str = run_py.DEFAULT_MO
     return problems, facts
 
 
+def no_place_for(path: str, entries: bool = False) -> str:
+    """Why nothing is cleaned up or written at this path of the preflight's, or "": a link in the kit's results folder
+    is on the way to it (run.a_link), or it leads into the kept results of an earlier version."""
+    if (link := run_py.a_link(path, entries)):
+        return run_py.through_a_link(link, path)
+    if (kept := matrix.kept_of(path)):
+        return (f"Not started: {path} leads into results/v{kept}, which holds the published results of that version. Nothing "
+                "is deleted or written there.")
+    return ""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=2, help="runs per pass")
@@ -115,6 +129,14 @@ def main():
     run_py.no_compiled_copy("Not started")
     smoke = os.path.join(ROOT, "results", "smoke")
     folders = [os.path.join(smoke, "preflight_a"), os.path.join(smoke, "preflight_b")]
+    out = os.path.join(ROOT, "results", "v0.4", "part1", "preflight.json")  # results/v0.3 is kept as published
+    # v0.4, before anything is cleaned up or written: the two folders this cleans up and writes in, and the record it
+    # writes, are reached through no link (the fifth look: with results/smoke/preflight_a a link to a published cell
+    # the clean-up below deleted that cell's results file, and with results/v0.4/part1 a link to results/v0.3 the
+    # record was written over the published one), and none of them leads into the kept results of an earlier version.
+    for path in (*folders, out):
+        if (wrong := no_place_for(path, entries=path != out)):
+            sys.exit(wrong)
     env = matrix.job_env(HF_HUB_OFFLINE=os.environ.get("HF_HUB_OFFLINE", "1"))
     for folder in folders:
         for name in ("results.json", "runs.jsonl"):  # always a fresh pass
@@ -125,7 +147,8 @@ def main():
         if done.returncode:
             sys.exit(f"PREFLIGHT FAILED: run.py exited with code {done.returncode} (see the output above)")
     problems, facts = check(*folders, runs=args.runs)
-    out = os.path.join(ROOT, "results", "v0.4", "part1", "preflight.json")  # results/v0.3 is kept as published
+    if (wrong := no_place_for(out)):  # asked again: the passes took a while
+        sys.exit(wrong)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         json.dump(facts, f, indent=2)
