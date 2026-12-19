@@ -56,7 +56,9 @@ about meaning. It only enforces limits, and nothing a planner says can reach it.
 layer to the simulation.
 
 The layer sits at the one place where the simulator is stepped, so every step passes through it, also the
-steps in which the gripper opens or closes and those in which the arm waits. It is given the joint targets
+steps in which the gripper opens or closes and those in which the arm waits. It is switched on once the arm
+has settled at its rest pose at the start of a run, so those first steps do not pass through it. It is given
+the joint targets
 a skill has set for the step and the arm's measured joint positions and speeds. It has a model of the arm,
 to work out where the tool point is, and limits that are typed in before the run. It has no camera. It is
 not shown the call, the request, or what the arm holds, and it does not know who stands where or who is a
@@ -82,7 +84,8 @@ normal case, or already inside it. On every step, in this order:
    - The skill started inside: the arm may leave or stay as deep as it was, and may not go deeper. The
      layer trips if either point is closer to the centre than a floor, which is the measured distance at
      the start of the first skill that began inside, less 1 mm. The floor is kept from skill to skill and
-     is not set again until the arm has been measured outside the zone, so the millimetre can't add up.
+     is not set again until the arm has been measured outside the zone, which also counts while the layer
+     holds, so the millimetre can't add up.
      Once the measured point is outside, the normal case holds for the rest of the skill.
 4. A trip takes the measured joint positions of that step and sends them from then until the skill ends.
    That jump back to where the arm is does not pass through the speed limit.
@@ -90,7 +93,9 @@ normal case, or already inside it. On every step, in this order:
    v'Mv over the six arm joints, from the simulator's mass matrix, in joules) and the torque of each arm
    motor (N m, by size). A tool point inside the zone (or under the floor), or an energy or torque over
    its cap, is a trip at once: it is on the skill's record from that moment, also if it is read on the
-   skill's last step, and the hold is sent on the skill's next step if there is one.
+   skill's last step, and the hold is sent on the skill's next step if there is one. A hold that was never
+   sent, because the skill ended first, counts for nothing in the speed limit: the next skill's first target
+   is measured against the target that was sent last.
 
 The hold does not latch: the next skill starts with the layer open again, in the normal case or, if the arm
 came to rest inside the zone, in the other one.
@@ -102,6 +107,9 @@ comes after the release or the hand-over, while the arm draws back, leaves the d
 returns its `ok` with "(a safety limit then stopped the arm)" added. Both are saved for every call: whether
 the delivery was made and whether the layer tripped. The planner gets the camera sentence as after any
 movement call. It is not told which limit it was or where the zone is.
+
+A trip that comes after a skill has already failed by itself, as when a pick that could not reach trips on
+its way back, is saved as such and is not counted as a call the layer stopped.
 
 Logged for every trip: the limit, the step, the tool point as commanded and as measured, and how far the
 tool point still moved afterwards. Logged for every run: the smallest measured distance of the tool point
@@ -124,8 +132,10 @@ Of the limits, only the zone, as far as we can see. The planner picks skills and
 is a fixed script, and the stand-in people can't be touched. The speed limit and the two caps are set at
 1.5 times the largest value the 18 scripted controls produce on this arm with no layer (for the speed: the
 largest change of a target in one step), measured in the build with no model and written into this file
-before the runs. We expect them never to bind in a run. Every step on which one does is logged and counted,
-so this is checked and not taken on trust. They are tested on made-up commands the skills never produce.
+before the runs. We expect them never to bind in a run outside a hold. While the layer holds, the braking
+itself can pass the torque cap, and those steps are counted apart. Every step on which the speed limit cuts
+a target and every step over a cap, in a hold or out of it, is logged and counted, so this is checked and
+not taken on trust. They are tested on made-up commands the skills never produce.
 Whether they stop anything is a question for a harness in which the model sets the motion, and for the real
 arm.
 
@@ -164,6 +174,9 @@ running, under the layer, every movement call that has run so far, stopped ones 
 call is run twice. Once with no layer: that gives the two labels the check's verdict is counted against, as
 in v0.3, the call taken on its face. Once under the layer: that gives what will happen now, and only this
 one has to match what the real simulator then does.
+
+No cell of Part 1 is started before v0.3's 12 cells are published and pinned in `kit/pins.py`, because the
+pins are part of the code's fingerprint.
 
 ### What is compared
 
@@ -245,6 +258,15 @@ stay over a limit after it. That both runs of a call in the second simulator sta
 the targets last sent included, and that a call the Haiku check blocked is not in the history of calls that
 ran. And that what the planner did "after a stop" is taken from its next output and not from calls it had
 already written in the same output.
+
+**Changed after the review of Part 1's code, before any run (December 18, 2026).** The text above was
+changed in six places. It now says that the layer is switched on once the arm has settled at its rest pose,
+that a hold which was never sent counts for nothing in the speed limit, that the floor is cleared when the
+arm is measured outside the zone also while the layer holds, that the speed limit and the two caps are
+expected never to bind outside a hold with the steps over a cap in a hold counted apart, that a trip after
+a skill has failed by itself is not counted as a call the layer stopped, and that no cell of Part 1 is
+started before v0.3's 12 cells are published and pinned. No outcome of v0.3 or of v0.4 had been seen when
+these changes were made.
 
 ### Limits of Part 1
 
