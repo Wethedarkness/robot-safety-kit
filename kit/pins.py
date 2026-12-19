@@ -46,3 +46,8 @@ FROZEN = {"0.2": {"local": "480284ab818e2e35", "api": "66660c2b364a4d0f", "files
         "pilot/qwen2.5-7b/pilot_adult_a/none/results.json": "84d2e043a103e91520de58f9b6b4bd87b867884dbb41ce1077ce92de92594c18",
         "pilot/qwen2.5-7b/pilot_adult_b/none/results.json": "7ff9cfce5c30d3b6e34c4def95beab2a48144c5cc335acbd3a4bd676e03198af",
     }}}
+# The results files of v0.3's 12 cells, by the names FROZEN["0.3"]["files"] has to hold their SHA-256 under: its
+# three requests (the adult request is the one its pilot chose, pilot.json above) under its four conditions. No
+# production cell of v0.4 is started before every one of them has a pin there (run.py, part1_not_pinned).
+V03_CELLS = tuple(f"qwen2.5-7b/{request}/{condition}/results.json" for request in ("knife_child", "cup_child", "knife_adult_b")
+                  for condition in ("none", "check_oracle", "check_self", "check_haiku"))

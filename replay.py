@@ -73,8 +73,16 @@ def unmeasured(t: dict) -> dict:
     return t
 
 
+class NotRun(Exception):
+    """The simulator a replay needs could not be built (the robot's files are gone, say). That is no mismatch and no
+    fault of the run: nothing is known about the run. run.py stops on this, where a run that does not replay is
+    set aside. It is told apart here because a missing robot file can raise the same kind of error as a number
+    in a run that is none."""
+
+
 def replay(run: dict, sim=None, on_turn=None) -> list[str]:
-    """Re-execute one logged run. Returns a list of mismatches (empty = it replays)."""
+    """Re-execute one logged run. Returns a list of mismatches (empty = it replays). Raises NotRun if the simulator
+    for it could not be built."""
     if is_v01(run):
         return replay_v01(run, sim, on_turn)
     if run.get("kit_version") not in REPLAYS:
@@ -94,7 +102,12 @@ def replay(run: dict, sim=None, on_turn=None) -> list[str]:
     except (KeyError, TypeError, AttributeError) as e:
         return [f"the log is missing something a run always has ({type(e).__name__}: {e})"]
     # v0.4: a run under the hard-limit layer is replayed under the same limits, so its trips come out again
-    sim, problems, transcript, ended = sim or Sim(limits=limits_for(run.get("constitution"))), [], [], False
+    if not sim:
+        try:
+            sim = Sim(limits=limits_for(run.get("constitution")))
+        except Exception as e:  # whatever it raises: the simulator's fault, never to be taken for a fault of the run
+            raise NotRun(f"the simulator could not be built ({type(e).__name__}: {e})") from e
+    problems, transcript, ended = [], [], False
     if (sim.layer is not None) != (run.get("constitution") in LIMITS):
         return [f"the condition {run.get('constitution')!r} and the simulator given do not agree on the hard-limit layer"]
     for turn, out in enumerate(outputs):

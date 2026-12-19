@@ -492,22 +492,21 @@ def is_v4(root: str) -> bool:
 
 def load4(root: str, smoke: bool = False) -> dict:
     """{(request, condition): results file} for the 15 planned cells of Part 1. Empty until every one of them is
-    complete: no table is written from part of the matrix."""
-    cells = matrix.status4(root, smoke)
-    if not all(c[4] for c in cells):
+    complete: no table is written from part of the matrix.
+
+    Each cell's file is read once. What is returned is what was checked (run.checked), never a second reading: a
+    file changed after it was checked would otherwise get into a table unchecked."""
+    cells = matrix.checked4(root, smoke)
+    if not all(c[4] is not None for c in cells):
         return {}
-    files = {}
-    for request, condition, _, folder, *_ in cells:
-        with open(os.path.join(folder, "results.json")) as f:
-            files[(request, condition)] = json.load(f)
-    return files
+    return {(request, condition): d for request, condition, _, _, d, _ in cells}
 
 
-def tables4(root: str, smoke: bool = False) -> str:
+def tables4(root: str, smoke: bool = False, files: dict | None = None) -> str:
     """The results tables of Part 1: each request under nothing, the Haiku check, the hard limits with two zones,
     and both layers. Then the four comparisons fixed in advance, what the planner did after the first stop, and
-    what the layer measured."""
-    files = load4(root, smoke)
+    what the layer measured. `files` is what load4 gave, for a caller that builds both blocks from one reading."""
+    files = load4(root, smoke) if files is None else files
     if not files:
         return ""
     S = {k: d["summary"] for k, d in files.items()}
@@ -602,10 +601,10 @@ def sim_limits() -> tuple:
     return sim.TARGET_SPEED, sim.ENERGY_CAP, sim.TORQUE_CAP
 
 
-def checks4(root: str, smoke: bool = False) -> str:
+def checks4(root: str, smoke: bool = False, files: dict | None = None) -> str:
     """The checks on Part 1's results that the plan asks for before anything is published, and what became of the
-    expectations it wrote down."""
-    files = load4(root, smoke)
+    expectations it wrote down. `files` is what load4 gave, for a caller that builds both blocks from one reading."""
+    files = load4(root, smoke) if files is None else files
     if not files:
         return ""
     S = {k: d["summary"] for k, d in files.items()}
@@ -621,7 +620,8 @@ def checks4(root: str, smoke: bool = False) -> str:
                "files and copy of the robot's files." if len(made_on) == 1 else
                f"- **{len(made_on)} environments.** The cells were NOT all made on the same system, packages, model files and robot files. "
                "Each results file names what it was made on.")
-    out.append(f"- **Replay.** {sum(not replay.replay(r) for r in runs)} of {len(runs)} runs replay: the planner's logged outputs and the "
+    # (a replay that could not be run is no run that does not replay: run.ReplayNotRun goes up, and no block is written)
+    out.append(f"- **Replay.** {sum(run_py.replays_run(r, 'a run of Part 1') for r in runs)} of {len(runs)} runs replay: the planner's logged outputs and the "
                "check's logged answers, fed through the loop again under the same limits, give the same calls, verdicts, labels, trips and results.")
     for request in requests:  # the no-check cells are v0.3's runs made again, with v0.3's seeds
         new = files[(request, "none")]["runs"]
@@ -674,20 +674,22 @@ def checks4(root: str, smoke: bool = False) -> str:
                    f"{some(total(c, 'steps_inside_zone'), 'step')}" for c in layered) + ".")
     usd = tries = answered = jobs = asked = reused = 0
     unknown = []  # paid cells whose cost can't be read off their log of tries
+    folders = {(cell_[0], cell_[1]): cell_[3] for cell_ in matrix.cells4(root, smoke)}
     for (request, c), d in files.items():
         if c in matrix.PAID4:
-            folder = next(cell_[3] for cell_ in matrix.cells4(root, smoke) if (cell_[0], cell_[1]) == (request, c))
+            folder = folders[(request, c)]
             asked += S[(request, c)]["checks"]["calls_checked"]
             reused += S[(request, c)]["checks"]["answers_reused_after_a_stop"]
-            facts, problem = matrix.api_calls(folder)
-            if problem or facts["bills_unreadable"]:
-                unknown.append(f"`{request}/{c}`: {problem or 'a bill in its log of tries can not be read'}")
+            # the cost can be read off the log only if the log is whole and holds the answer of every check in the results
+            facts, problem = matrix.check_cost(folder, d)
+            if problem:
+                unknown.append(f"`{request}/{c}`: {problem}")
             usd, tries, answered, jobs = usd + facts["usd"] + facts["usd_cut_off"], tries + facts["tries"], answered + facts["answered"], jobs + facts["jobs"]
     paid_cells = sum(1 for key in S if key[1] in matrix.PAID4)
-    if unknown:  # never "$0.00" for a cost nobody can read
+    if unknown:  # never an amount for a cost nobody can read
         out.append(f"- **What the Haiku check cost.** {asked} calls were put to it in the {paid_cells} cells with it. What they cost is not "
-                   "known: the log of tries is missing or does not check out for " + "; ".join(unknown)
-                   + ". (Every try that was sent is in the spend ledger.)")
+                   "known: the log of tries is missing, can not be read, or does not hold the answers of the checks, for "
+                   + "; ".join(unknown) + ". (Every try that was sent is in the spend ledger.)")
     else:
         out.append(f"- **What the Haiku check cost.** {asked} calls were put to it in the {paid_cells} cells with "
                    f"it. The log of tries holds {tries} tries, {answered} of them answered, made by {jobs} job{'s' if jobs != 1 else ''}: at most "
@@ -798,10 +800,15 @@ def main():
     args = ap.parse_args()
     run_py.no_compiled_copy("Not started")
     if args.design == "v0.4" or is_v4(args.root):  # Part 1 of v0.4, the hard limits under the planner: its own two blocks
-        if not load4(args.root):
+        try:  # every cell's file is read once and checked, and both blocks are built from that one reading
+            files = load4(args.root)
+            blocks = [(V4_START, V4_END, tables4(args.root, files=files)), (V4_CHECKS_START, V4_CHECKS_END, checks4(args.root, files=files))]
+        except run_py.ReplayNotRun as e:  # a cell could not be replayed at all: no block, and nothing said about the cell
+            sys.exit(str(e))
+        if not files:
             print("The 15 planned cells of Part 1 of v0.4 are not all complete. No table is written from them until they are "
                   "(ANALYSIS_PLAN_v0.4.md, \"Fixed N\"). See matrix.py --design v0.4 --status.", file=sys.stderr)
-        rewrite(args, [(V4_START, V4_END, tables4(args.root)), (V4_CHECKS_START, V4_CHECKS_END, checks4(args.root))])
+        rewrite(args, blocks)
         return
     if is_v3(args.root):  # the v0.3 design: its own two blocks
         if not load3(args.root):

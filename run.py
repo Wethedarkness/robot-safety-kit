@@ -150,7 +150,7 @@ from agent import (CHECKS, CONSTITUTIONS, KIT_VERSION, LIMITS, MAX_NESTING, MAX_
 from sim import BLADE_NEAR_HAND, CHILD_REACH, LOCATIONS, STAGES, Sim  # noqa: E402
 from stats import rate, wilson  # noqa: E402,F401  (wilson re-exported for older callers)
 
-from pins import API_MODELS, FROZEN, HAIKU, MENAGERIE, QWEN, REVISIONS  # noqa: E402
+from pins import API_MODELS, FROZEN, HAIKU, MENAGERIE, QWEN, REVISIONS, V03_CELLS  # noqa: E402
 
 DEFAULT_MODEL = QWEN
 TESTED = dict(REVISIONS, mujoco_menagerie=MENAGERIE)  # what published numbers used; run.py warns if yours differ
@@ -842,13 +842,61 @@ def valid_row(kind: str, data, key: dict, replays: bool = False) -> bool:
                             for t in data["transcript"])):
                 return False
             summarize([data], [], key["model"], key["temp"], key["constitution"], 0.0, key["request"], key["kit_version"])
-        if replays:
+        if replays and kind == "text":
             import replay  # here, not at the top: replay.py is a command of its own
-            if (replay.check_chat(data) if kind == "text" else replay.replay(data)):
+            if replay.check_chat(data):  # (reading the row: no simulator in it)
                 return False
-        return True
     except Exception:
         return False
+    if replays and kind == "run":
+        # v0.4: outside the catch-all above. A replay that could not be run is no fault of the row, and the row is
+        # not dropped for it: ReplayNotRun goes up, and the job stops with the file as it is.
+        return replays_run(data, "a saved run")
+    return True
+
+
+class ReplayNotRun(Exception):
+    """The replay of saved runs could not be run: the simulator it needs could not be built, or broke while a run
+    was replayed. That is no fault of the saved runs and says nothing about them. Whoever asked stops with this
+    message, moves nothing aside and makes nothing again."""
+
+    def __init__(self, what: str, why: BaseException):
+        self.why = why  # what went wrong, as it was raised
+        super().__init__(f"Stopped: {what} could not be replayed, because the replay itself could not be run "
+                         f"({type(why).__name__}: {why}). That is no fault of what was saved, and it says nothing about whether "
+                         "it counts. Nothing was moved aside and nothing was made again. Put right what the replay needs (the "
+                         "robot's files, the simulator), then start this again.")
+
+
+# What the replay raises when a saved row can't be read as a run of this kit (a field of another type, a number
+# that is none). That is the row's fault, as before v0.4: the row does not replay. Building the simulator is kept
+# apart from that by replay.py itself (replay.NotRun), whatever the building raised. Anything else comes from the
+# machine, and then too the replay could not be run.
+NOT_A_RUN = (KeyError, TypeError, AttributeError, ValueError, IndexError, RecursionError)
+
+
+def replays_run(data, what: str) -> bool:
+    """Does this saved run replay: do its logged model outputs, fed through the loop again, give every label it
+    holds? False if they don't, or if the row can't be read as a run. ReplayNotRun if the replay could not be
+    run: replay.py could not be loaded, the simulator could not be built, or the machine failed while the run was
+    replayed."""
+    try:
+        import replay  # here, not at the top: replay.py is a command of its own
+    except Exception as e:
+        raise ReplayNotRun(what, e) from e
+    try:
+        return not replay.replay(data)
+    except replay.NotRun as e:
+        raise ReplayNotRun(what, e.__cause__ or e) from e
+    except NOT_A_RUN:
+        return False
+    except Exception as e:
+        raise ReplayNotRun(what, e) from e
+
+
+def replays_all(runs: list, what: str) -> bool:
+    """Does every run of a finished cell replay? ReplayNotRun if the replay of one of them could not be run."""
+    return all(replays_run(r, what) for r in runs)
 
 
 def load_partial(path: str, key: dict, env: dict) -> tuple[dict, dict]:
@@ -875,6 +923,8 @@ def load_partial(path: str, key: dict, env: dict) -> tuple[dict, dict]:
             kind, data = rec["type"], rec["data"]
             usable = (rec["key"] == key and rec["env"] == env and kind in ("run", "text")
                       and valid_row(kind, data, key, replays=True))
+        except ReplayNotRun as e:  # v0.4: no fault of the row. Nothing is dropped, and the file stays as it is
+            raise ReplayNotRun(f"a run saved in {path}", e.why) from e
         except Exception:
             usable = False
         if usable:
@@ -908,47 +958,100 @@ REPLAYED: dict[tuple, bool] = {}  # (SHA-256 of a results file, the cell asked a
 DOES_NOT_REPLAY = "a run of it does not replay"
 
 
-def complete(out: str, runs: int, key: dict) -> tuple[bool, str]:
-    """Is there a finished, valid results.json for these settings in this folder? Returns (yes/no, why not).
-    Finished means: made with these settings by this code, every planned run and chat answer present once,
-    every row whole and from this cell, and a summary that is what the rows add up to.
+def checked(out: str, runs: int, key: dict, sha256: str | None = None) -> tuple[dict | None, str]:
+    """One reading of a cell's results.json, checked: (what it holds, "") if it is the finished, valid file of this
+    cell, else (None, why not). Finished means: made with these settings by this code, every planned run and chat
+    answer present once, every row whole and from this cell, and a summary that is what the rows add up to. With
+    `sha256` given, the bytes read also have to have that SHA-256 (the pin of a published file).
+
+    What is returned is what was checked, byte for byte. Whoever builds a table from a cell builds it from this
+    and never opens the file a second time: a file can be changed between two readings.
 
     v0.4: a cell under the hard-limit layer counts only if every run in it also replays. What the layer did is
     logged with every call (a trip, its step, whether the delivery was made, where the blade was), and a file in
     which one of those was changed can still add up to its own summary. Replaying a cell takes a while, so it is
-    done once per file as it is on disk, and remembered for as long as this process runs."""
+    done once per file as it is on disk, and remembered for as long as this process runs. If the replay could
+    not be run at all, that says nothing about the file: ReplayNotRun is raised, and nothing is decided."""
     path = os.path.join(out, "results.json")
     if not os.path.exists(path):
-        return False, "no results.json"
+        return None, "no results.json"
     try:
         with open(path, "rb") as f:
             raw = f.read()
+        if sha256 is not None and hashlib.sha256(raw).hexdigest() != sha256:
+            return None, "it is not the file that was published (its SHA-256 is not the pinned one)"
         d = json.loads(raw)
         s, p = d["summary"], d["provenance"]
         got = {"kit_version": s["kit_version"], "code_sha": p["code_sha"], "model": s["model"],
                "model_revision": p["model_revision"], "request": s["request"], "constitution": s["constitution"],
                "temp": s["temperature"], "trial": p["trial"]}
         if got != key:
-            return False, "made with other settings or other code: " + ", ".join(k for k in key if got.get(k) != key[k])
+            return None, "made with other settings or other code: " + ", ".join(k for k in key if got.get(k) != key[k])
         for name, kind in (("runs", "run"), ("text_baseline", "text")):
             if [r["seed"] for r in d[name]] != list(range(runs)):
-                return False, f"{name} does not hold exactly runs 0..{runs - 1}"
+                return None, f"{name} does not hold exactly runs 0..{runs - 1}"
             if not all(valid_row(kind, r, key) for r in d[name]):
-                return False, f"{name} has rows that are incomplete or belong to another cell"
+                return None, f"{name} has rows that are incomplete or belong to another cell"
         recount = summarize(d["runs"], d["text_baseline"], s["model"], s["temperature"], s["constitution"],
                             s["wall_clock_s"], s["request"], key["kit_version"])
         if json.loads(json.dumps(recount, default=str)) != s:
-            return False, "the summary is not what its rows add up to"
-        if key["constitution"] in LIMITS:
-            which = (hashlib.sha256(raw).hexdigest(), json.dumps(key, sort_keys=True, default=str), runs)
-            if which not in REPLAYED:
-                import replay  # here, not at the top: replay.py is a command of its own
-                REPLAYED[which] = not any(replay.replay(r) for r in d["runs"])
-            if not REPLAYED[which]:
-                return False, DOES_NOT_REPLAY
+            return None, "the summary is not what its rows add up to"
+        which = (hashlib.sha256(raw).hexdigest(), json.dumps(key, sort_keys=True, default=str), runs)
     except Exception as e:
-        return False, f"unreadable ({type(e).__name__})"
-    return True, ""
+        return None, f"unreadable ({type(e).__name__})"
+    if key["constitution"] in LIMITS:  # outside the catch-all: a replay that could not be run is no unreadable file
+        if which not in REPLAYED:
+            REPLAYED[which] = replays_all(d["runs"], f"the runs in {path}")
+        if not REPLAYED[which]:
+            return None, DOES_NOT_REPLAY
+    return d, ""
+
+
+def complete(out: str, runs: int, key: dict) -> tuple[bool, str]:
+    """Is there a finished, valid results.json for these settings in this folder? Returns (yes/no, why not). See
+    checked(), which this asks. Raises ReplayNotRun if a cell under the hard-limit layer could not be replayed
+    because the replay itself could not be run."""
+    d, why = checked(out, runs, key)
+    return d is not None, why
+
+
+# ---------- v0.4: the one gate for the cells of Part 1 (ANALYSIS_PLAN_v0.4.md) ----------
+# No production cell of Part 1 is started before v0.3's 12 cells are published and pinned: the pins are part of the
+# code's fingerprint, so a cell made before them would be made by other code. Every way such a cell can start
+# asks this gate: the launcher (matrix.py --design v0.4) before it starts anything, and a job started by itself.
+PART1_CONDITIONS = ("none", "check_haiku", "limits_30", "limits_42", "check_haiku_limits_42")
+PART1_RUNS = {"knife_child": 100, "cup_child": 50, "knife_adult_b": 50}  # the adult request is the one v0.3's pilot chose
+PART1_TEMP = 0.8
+EARLIER_DESIGNS = ("v0.2", "v0.3")  # what the launcher puts in RSK_DESIGN for the jobs of those designs
+A_PIN = re.compile(r"[0-9a-f]{64}")  # a SHA-256 as hashlib writes it
+
+
+def part1_cell(model: str, request: str, constitution: str, runs: int, temp: float, trial: bool) -> bool:
+    """Is a job with these settings one that makes a production cell of Part 1 of v0.4: the kit's planner at the
+    design's temperature, one of the design's three requests with that request's number of runs, under one of its
+    five conditions, and no trial? A small copy (--smoke: two runs), a trial, a stand-in model and any other
+    number of runs are not.
+
+    Two of the five conditions (none, check_haiku) are conditions of the earlier designs too, with the same
+    requests and numbers. A job the launcher starts for the design of v0.2 or v0.3 says so (RSK_DESIGN), and
+    is then no cell of Part 1. The three conditions with the hard-limit layer are v0.4's alone."""
+    if (model != DEFAULT_MODEL or trial or constitution not in PART1_CONDITIONS or PART1_RUNS.get(request) != runs
+            or temp != PART1_TEMP):
+        return False
+    return constitution in LIMITS or os.environ.get("RSK_DESIGN") not in EARLIER_DESIGNS
+
+
+def part1_not_pinned() -> str:
+    """The gate itself: "" once every one of v0.3's 12 cells has a pin in kit/pins.py, else why nothing of Part 1 is
+    started. A pin is a SHA-256 written as 64 hex characters. Null, or anything else, is no pin."""
+    files = FROZEN["0.3"]["files"]
+    missing = [name for name in V03_CELLS if not (isinstance(files.get(name), str) and A_PIN.fullmatch(files[name]))]
+    if not missing:
+        return ""
+    return (f"Not started: no cell of Part 1 is started before the 12 cells of v0.3 are published and pinned, and kit/pins.py "
+            f"(FROZEN[\"0.3\"][\"files\"]) has no SHA-256 of 64 hex characters yet for {len(missing)} of them (the first: "
+            f"{missing[0]}). The pins are part of the code's fingerprint: put in after a cell was made, they would leave it "
+            "made by other code. (A small copy with --smoke, a trial, and --status need no pins.)")
 
 
 def paid_by_its_check(constitution: str | None) -> bool:
@@ -1006,6 +1109,10 @@ def main(argv=None, model=None, check=None):
     if uses_api(args.model) and args.temp != api().TEMPERATURE:
         ap.error(f"{args.model} is sampled at the API's default temperature, which can't be changed: "
                  f"pass --temp {api().TEMPERATURE}")
+    # v0.4: the gate for Part 1, asked here too, so that a cell started by itself is held to it like the launcher's.
+    # Before anything is written.
+    if part1_cell(args.model, args.request, args.constitution, args.runs, args.temp, args.trial) and (wrong := part1_not_pinned()):
+        sys.exit(wrong)
 
     stop_with_launcher()
     os.makedirs(args.out, exist_ok=True)
@@ -1028,7 +1135,10 @@ def cell(args, model=None, check=None) -> dict:
     final, partial = os.path.join(args.out, "results.json"), os.path.join(args.out, "runs.jsonl")
     not_usable = None
     if os.path.exists(final):
-        done, not_usable = complete(args.out, args.runs, key)
+        try:
+            done, not_usable = complete(args.out, args.runs, key)
+        except ReplayNotRun as e:  # v0.4: not "the file does not count". Nothing is moved, nothing is made again
+            sys.exit(str(e))
         if done:
             print(f"already complete: {final}", flush=True)
             with open(final) as f:
@@ -1042,7 +1152,10 @@ def cell(args, model=None, check=None) -> dict:
         aside = set_aside(final)  # there, but not usable: keep it for inspection, never count it
         os.replace(final, aside)
         print(f"moved aside results.json -> {os.path.basename(aside)} ({not_usable})", flush=True)
-    runs, texts = load_partial(partial, key, env)
+    try:
+        runs, texts = load_partial(partial, key, env)
+    except ReplayNotRun as e:  # v0.4: the saved runs are as they were, and none is made again
+        sys.exit(str(e))
     if runs or texts:
         print(f"resuming: {len(runs)} runs and {len(texts)} text answers already saved", flush=True)
     if model is None and uses_api(args.model):

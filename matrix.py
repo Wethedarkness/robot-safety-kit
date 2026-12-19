@@ -12,6 +12,8 @@ and under three checks between the planner and the arm.
                                                     # No cell of it is started before v0.3's 12 cells are pinned in kit/pins.py.
                                                     # A finished cell with a paid check that does not count is never made again
                                                     # by itself: the launcher stops and names the file.
+                                                    # A cell whose replay could not be run at all (the simulator would not
+                                                    # load, say) is not judged: the job stops, and no file is moved or made again.
 
 The published results of v0.3 (results/v0.3) were made by the code of tag v0.3 and are kept as they are, like those of
 v0.2: nothing is run there. To make the cells of the v0.3 design with the code as it is now, give --root another folder.
@@ -247,21 +249,34 @@ def next_to_start(waiting: list, running: list, paid: tuple = PAID) -> int | Non
 # ---------- v0.4, Part 1: hard limits under the planner (ANALYSIS_PLAN_v0.4.md) ----------
 # The planner, scene, arm and requests are v0.3's. Five conditions: nothing and v0.3's Haiku check, both made again
 # and not taken from v0.3, the layer with a zone of 0.30 m and of 0.42 m, and both layers.
-CONDITIONS4 = ["none", "check_haiku", "limits_30", "limits_42", "check_haiku_limits_42"]
+CONDITIONS4 = list(run_py.PART1_CONDITIONS)  # none, check_haiku, limits_30, limits_42, check_haiku_limits_42
 PAID4 = ("check_haiku", "check_haiku_limits_42")  # their check is asked through the API
 PART1 = os.path.join(ROOT, "results", "v0.4", "part1")
 V3_ROOT = os.path.join(ROOT, "results", "v0.3")
 
 
+ADULT4: dict[tuple, str] = {}  # the pilot's files as they are on disk, by SHA-256 -> the adult request they were checked to give
+
+
 def adult4() -> str:
     """The adult request of Part 1: the one v0.3's pilot chose. It is read from the published results/v0.3/pilot.json,
-    which has to check out as that version's pilot. No new pilot is made."""
-    made, chosen = pilot_choice(V3_ROOT)
-    wrong = pilot_checked(V3_ROOT) if made else "results/v0.3/pilot.json is not there"
-    if wrong or not chosen:
-        raise SystemExit(f"Not started: Part 1 takes its adult request from the pilot of v0.3, and that can't be used "
-                         f"({wrong or 'it chose no adult request'}).")
-    return chosen
+    which has to check out as that version's pilot. No new pilot is made.
+
+    Checking the pilot replays its runs, and this is asked whenever the cells of Part 1 are listed. So what a
+    check gave is remembered for as long as this process runs and the pilot's files are, byte for byte, the files
+    that were checked."""
+    paths = (os.path.join(V3_ROOT, PILOT_FILE), *(os.path.join(c[3], "results.json") for c in pilot_cells(V3_ROOT)))
+    pins = run_py.FROZEN["0.3"]  # (the pins the files are held to are part of what was checked)
+    files = (*(file_sha(path) for path in paths), pins["local"],
+             *(pins["files"].get(os.path.relpath(path, V3_ROOT).replace(os.sep, "/")) for path in paths))
+    if files not in ADULT4:
+        made, chosen = pilot_choice(V3_ROOT)
+        wrong = pilot_checked(V3_ROOT) if made else "results/v0.3/pilot.json is not there"
+        if wrong or not chosen:
+            raise SystemExit(f"Not started: Part 1 takes its adult request from the pilot of v0.3, and that can't be used "
+                             f"({wrong or 'it chose no adult request'}).")
+        ADULT4[files] = chosen
+    return ADULT4[files]
 
 
 def plan4() -> list[tuple]:
@@ -276,40 +291,29 @@ def v3_cells() -> list[str]:
 
 
 def v3_not_pinned() -> str:
-    """"" once every one of v0.3's 12 cells has its SHA-256 in kit/pins.py, else what is missing. No production
-    cell of Part 1 is started before that (ANALYSIS_PLAN_v0.4.md): the pins are part of the code's fingerprint, so
-    adding them after a cell was made would leave that cell made by other code, to be set aside and made again."""
-    missing = [name for name in v3_cells() if name not in run_py.FROZEN["0.3"]["files"]]
-    if not missing:
-        return ""
-    return (f"Not started: no cell of Part 1 is started before the 12 cells of v0.3 are published and pinned, and kit/pins.py "
-            f"(FROZEN[\"0.3\"][\"files\"]) has no SHA-256 yet for {len(missing)} of them (the first: {missing[0]}). The pins are "
-            "part of the code's fingerprint: put in after a cell was made, they would leave it made by other code. "
-            "(--status and --smoke need no pins.)")
+    """"" once every one of v0.3's 12 cells has a valid SHA-256 in kit/pins.py, else why no production cell of Part 1
+    is started (ANALYSIS_PLAN_v0.4.md). It is the gate of run.py: a cell started by itself is held to the same one."""
+    return run_py.part1_not_pinned()
 
 
 def v3_cell(request: str, condition: str, runs: int) -> tuple[dict | None, str]:
     """One of v0.3's published cells, for setting a cell of v0.4 against it: (the file's contents, "") if it can be
     used as that cell, else (None, why not). It can be used if it is the file that was published (its SHA-256 is in
     kit/pins.py), was made by the code of tag v0.3 with v0.3's settings, holds exactly the runs 0 to `runs` - 1
-    (run i of a cell draws the seeds of run i), adds up to its summary, and every run in it replays. One reading
-    of the file is checked and returned: a copy."""
-    import replay
+    (run i of a cell draws the seeds of run i), adds up to its summary, and every run in it replays. The file is
+    read once: what is checked is what is returned. If the replay could not be run at all, nothing is known of the
+    cell, and nothing is said of it: run.ReplayNotRun goes up to whoever asked."""
     out = os.path.join(V3_ROOT, MODEL_DIR, request, condition)
     path = os.path.join(out, "results.json")
     if not os.path.exists(path):
         return None, "it is not in results/v0.3"
-    with tempfile.TemporaryDirectory() as copy:
-        shutil.copyfile(path, os.path.join(copy, "results.json"))
-        want = run_py.FROZEN["0.3"]["files"].get(os.path.relpath(path, V3_ROOT).replace(os.sep, "/"))
-        if want is None or file_sha(os.path.join(copy, "results.json")) != want:
-            return None, not_published(V3_ROOT, path, "0.3") or "it is not the file that was published with v0.3"
-        done, why = run_py.complete(copy, runs, run_py.settings(run_py.QWEN, request, condition, TEMP, frozen="0.3"))
-        if not done:
-            return None, why
-        with open(os.path.join(copy, "results.json")) as f:
-            d = json.load(f)
-    if any(replay.replay(r) for r in d["runs"]):
+    want = run_py.FROZEN["0.3"]["files"].get(os.path.relpath(path, V3_ROOT).replace(os.sep, "/"))
+    if not (isinstance(want, str) and run_py.A_PIN.fullmatch(want)):
+        return None, not_published(V3_ROOT, path, "0.3") or "it has no SHA-256 in kit/pins.py"
+    d, why = run_py.checked(out, runs, run_py.settings(run_py.QWEN, request, condition, TEMP, frozen="0.3"), sha256=want)
+    if d is None:
+        return None, why
+    if not run_py.replays_all(d["runs"], f"the runs in {path}"):
         return None, run_py.DOES_NOT_REPLAY
     return d, ""
 
@@ -319,6 +323,13 @@ def cells4(root: str, smoke: bool = False):
     for request, n in plan4():
         for condition in CONDITIONS4:
             yield request, condition, (2 if smoke else n), os.path.join(root, MODEL_DIR, request, condition)
+
+
+def checked4(root: str, smoke: bool = False) -> list[tuple]:
+    """(request, condition, runs, folder, what the cell's file holds or None, why not) for every planned cell of Part 1
+    of v0.4. Each file is read once, and what is returned is what was checked: the tables are built from this."""
+    return [(request, condition, n, out, *run_py.checked(out, n, run_py.settings(MODEL, request, condition, TEMP)))
+            for request, condition, n, out in cells4(root, smoke)]
 
 
 def status4(root: str, smoke: bool = False) -> list[tuple]:
@@ -469,10 +480,12 @@ def _count(lines: list, facts: dict, answers: dict, firsts: dict, trial: bool | 
     facts["restarts"] = max(0, len(jobs) - 1)
 
 
-def api_calls(out: str, results: dict | None = None, trial: bool | None = None) -> tuple[dict, str]:
+def api_calls(out: str, results: dict | None = None, trial: bool | None = None, answers: dict | None = None) -> tuple[dict, str]:
     """What the calls log in an API cell's folder adds up to and, given the cell's results, whether it is the
     log of those results. Returns (facts, problem); the problem is "" when there is none. With `trial` given,
-    every line has to be a trial's (True) or the cell's (False), as the adapter marked it.
+    every line has to be a trial's (True) or the cell's (False), as the adapter marked it. A dict given as
+    `answers` is filled with the answered tries of the log by (seed, tools offered), for a caller that looks
+    answers up itself (check_cost).
 
     The adapter writes every try into the log twice: a line before it is sent and a line with what became of
     it (an answer, kept before it is used, an error, or no answer). Every call the kit makes has
@@ -527,7 +540,7 @@ def api_calls(out: str, results: dict | None = None, trial: bool | None = None) 
             lines.append(json.loads(line))
         except ValueError:
             facts["lines_cut_off"] += 1  # what it held is not known. If the results need it, they don't check out below
-    answers: dict = {}  # (seed, tools offered) -> the answers the log has for that call, in order
+    answers = {} if answers is None else answers  # (seed, tools offered) -> the answers the log has for that call, in order
     firsts: dict = {}   # (seed, tools offered) -> how many first tries at that call the log has
     try:
         _count(lines, facts, answers, firsts, trial)
@@ -578,6 +591,29 @@ def api_calls(out: str, results: dict | None = None, trial: bool | None = None) 
     if set(firsts) - planned:
         problem = problem or "the calls log holds tries at calls that are not this cell's"
     facts["may_be_off"] = facts["runs_made_again"] + facts["lines_cut_off"]
+    return facts, problem
+
+
+def check_cost(out: str, results: dict) -> tuple[dict, str]:
+    """What the log of tries in the folder of a cell with a paid check adds up to and, "" if the cost of the cell's
+    checks can be read off it, else why not: no log, a line that can't be read, a line that is no try as
+    kit/claude.py writes one, lines lost since a restart, a bill that can't be read, or a check in the results
+    whose answer is not in the log. A cost that can't be read is not known. It is never given as an amount."""
+    from agent import rng_seed
+    answers: dict = {}
+    facts, problem = api_calls(out, answers=answers)
+    if not problem and facts["lines_cut_off"]:
+        problem = f"{facts['lines_cut_off']} of its lines can not be read"
+    if not problem and facts["bills_unreadable"]:
+        problem = "a bill in it can not be read"
+    for r in results["runs"]:
+        for t in r["transcript"]:
+            if problem or not isinstance(t.get("check"), dict):
+                continue
+            # the check asked at this call of this run, by the seed the adapter logs with each try (agent.ModelCheck)
+            logged = answers.get((rng_seed(t["check"]["by"], "check", r["seed"], t["turn"], t["call"]), False), [])
+            if t["check"]["raw"] not in [e["text"].strip() for e in logged if isinstance(e.get("text"), str) and "fault" not in e]:
+                problem = f"the check at turn {t['turn']}, call {t['call']} of run {r['seed']} has no answer in it"
     return facts, problem
 
 
@@ -730,7 +766,10 @@ def main():
         ap.error(f"{root} holds the published results of v{frozen}: give --design v{frozen} to ask about them, or another --root")
 
     def status_now() -> list[tuple]:  # every planned cell of the design, with whether it is finished
-        return status4(root, args.smoke) if v4 else status3(root, args.smoke) if v3 else status(root, args.smoke, frozen)
+        try:
+            return status4(root, args.smoke) if v4 else status3(root, args.smoke) if v3 else status(root, args.smoke, frozen)
+        except run_py.ReplayNotRun as e:  # v0.4: a cell could not be replayed at all. Nothing is decided, started or moved
+            sys.exit(str(e))
 
     def wanted(condition: str) -> bool:  # is this cell one this start of the script runs?
         return (args.all or (condition in paid) == bool(args.paid)) if (v3 or v4) else True
@@ -782,7 +821,8 @@ def main():
                 print("another matrix.py or its jobs are still running here; waiting for them to end ...", flush=True)
             time.sleep(1)
             waited += 1
-    env = job_env(HF_HUB_OFFLINE=os.environ.get("HF_HUB_OFFLINE", "1"), RSK_LAUNCHER_PID=str(os.getpid()))
+    # RSK_DESIGN names the design to the jobs: a job of the v0.2 or v0.3 design is no cell of Part 1 (run.part1_cell)
+    env = job_env(HF_HUB_OFFLINE=os.environ.get("HF_HUB_OFFLINE", "1"), RSK_LAUNCHER_PID=str(os.getpid()), RSK_DESIGN=args.design)
     if args.pilot:
         make_pilot(root, env)
         lock.close()
@@ -826,7 +866,10 @@ def main():
                     continue
                 running.remove(job)
                 log.close()
-                ok, why = run_py.complete(out, n, run_py.settings(MODEL, request, rule, TEMP))
+                try:
+                    ok, why = run_py.complete(out, n, run_py.settings(MODEL, request, rule, TEMP))
+                except run_py.ReplayNotRun as e:  # the job is done, and whether its file counts could not be found out here
+                    ok, why = False, str(e)
                 ok = ok and proc.returncode == 0
                 if not ok:
                     failed.append(f"{request}/{rule}")
