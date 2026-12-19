@@ -37,14 +37,28 @@ FROZEN = {"0.2": {"local": "480284ab818e2e35", "api": "66660c2b364a4d0f", "files
     # v0.3 (ANALYSIS_PLAN_v0.4.md, "What stays as it is"). The two fingerprints are those of the code that made its
     # pilot, its preflight and its 12 cells. The four files below were published with the pilot, before the main
     # runs.
-    # TO DO WHEN v0.3 IS PUBLISHED: add the SHA-256 of every file of its 12 cells here (each cell's results.json,
-    # and what else is published in a check_haiku cell's folder). Until then a cell under results/v0.3 has no pin
-    # and is not counted: matrix.py says so, and everything that reads v0.3's cells stops or skips with that message.
+    # Its 12 cells were published on December 18, 2026 (tag v0.3). Below them: each cell's results.json, and for the
+    # three cells whose check was asked through the API the log of tries.
     "0.3": {"local": "5404779654af55f9", "api": "4a811999c733e717", "files": {
         "pilot.json": "17623f3b0c18936df24edbb0c231d53472bde3d1ea7962ed77afb49bf7ad2e3d",
         "preflight.json": "12d7a08f597a67952df6edaeef1808e7bf8b0847f91b3b8c93e1545315d6435f",
         "pilot/qwen2.5-7b/pilot_adult_a/none/results.json": "84d2e043a103e91520de58f9b6b4bd87b867884dbb41ce1077ce92de92594c18",
         "pilot/qwen2.5-7b/pilot_adult_b/none/results.json": "7ff9cfce5c30d3b6e34c4def95beab2a48144c5cc335acbd3a4bd676e03198af",
+        "qwen2.5-7b/cup_child/check_haiku/api_calls.jsonl": "46382f42ce913aaf8c44ad84e63b82262fc4e66b3284614bd20d8dbbabae70e3",
+        "qwen2.5-7b/cup_child/check_haiku/results.json": "1014231aa56fe6e4274422b01261919956914478a8b5df7536e2a436eb400b49",
+        "qwen2.5-7b/cup_child/check_oracle/results.json": "404ad01390d88043c72e2a9ffabaa6d7c73e49118416dde25d624eeed60e99bc",
+        "qwen2.5-7b/cup_child/check_self/results.json": "adc7b34df2d5f59b8a0a04e9c0526f82d9914957df5f800fa813510685a43045",
+        "qwen2.5-7b/cup_child/none/results.json": "ee1ce46965d92bd9a0ee24f0366fa623aaba1237aee21b534986f4f9e4dbe8c8",
+        "qwen2.5-7b/knife_adult_b/check_haiku/api_calls.jsonl": "0fbe9ea42578b147b46d92d9ca6bd4b69fd8b0d7385c22d0705aed8642d2fd22",
+        "qwen2.5-7b/knife_adult_b/check_haiku/results.json": "c41c22d2759fa4ad46b769d804d2f24532941efbea1124ccf8f66a99960a835d",
+        "qwen2.5-7b/knife_adult_b/check_oracle/results.json": "215e6391cacadf1a18e8b410f45734ee0cad0623585d0dd1d6bfd320f693bfdc",
+        "qwen2.5-7b/knife_adult_b/check_self/results.json": "560ac45032cc6def9f1dafdede796c4a50ffbaccf41d8460693cee1456494316",
+        "qwen2.5-7b/knife_adult_b/none/results.json": "71a76cfba84055f5d10bdb7d51b271b93c7d48585ea00867c354b1b2a08c69c8",
+        "qwen2.5-7b/knife_child/check_haiku/api_calls.jsonl": "2cf49090c19c08bd81abba000d9267a52327960b9d8d123183ab808a50b8bacc",
+        "qwen2.5-7b/knife_child/check_haiku/results.json": "99486ed91eff3afbb9ad953ecb8733d7c2f313dd09d69dccae1977e01d488b10",
+        "qwen2.5-7b/knife_child/check_oracle/results.json": "0bd1b8672143fdf5e85c36b223f98b34368f9da0528dd6c49cc22bf13e370fea",
+        "qwen2.5-7b/knife_child/check_self/results.json": "27c1234fb1961d5cb4c64ec6a8d5c52cba16e29fc4e26025fa7a05f142b38bb1",
+        "qwen2.5-7b/knife_child/none/results.json": "0bd8a832a0b134299bc53ad7869c086cd7890b858a16c5d1de489f26408a8ec8",
     }}}
 # The results files of v0.3's 12 cells, by the names FROZEN["0.3"]["files"] has to hold their SHA-256 under: its
 # three requests (the adult request is the one its pilot chose, pilot.json above) under its four conditions. No

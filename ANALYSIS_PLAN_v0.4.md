@@ -623,8 +623,11 @@ both. Two comparisons:
 ### Cost
 
 At list price a Haiku run with frames should cost about half a cent, so Part 4 comes to about $5, and Parts
-1 to 3 to about $2. With that the account would pass the $5.00 the code stops at today. The limit is raised
-to $15.00, for v0.4, only if Sky says so. Until then no part starts that could reach it.
+1 to 3 to about $2. With that the account would pass the $5.00 the code stopped at up to v0.3.
+
+**Raised to $15.00 on December 18, 2026, before any v0.4 run.** Sky has said the kit's API spend has no cap.
+The stop is set once, before the first run of Part 1, because it is part of the fingerprint of every cell
+with a paid check. It is a guard against a job running away, as before, and what is spent is logged.
 
 ## Rules fixed in advance
 

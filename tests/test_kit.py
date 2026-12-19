@@ -2760,8 +2760,8 @@ class Api(unittest.TestCase):
         self.assertIsInstance(stop.exception, SystemExit)  # it ends the job, and is not caught as an error of one run
         self.assertIn("Nothing was sent", str(stop.exception))
         self.assertEqual((len(self.sent), m.ledger.total()), (1, spent))
-        self.assertEqual(self.claude.BUDGET_USD, 5.0)
-        self.assertEqual(self.claude.ClaudeModel(HAIKU, folder=self.tmp, send=None).ledger.budget, 5.0)
+        self.assertEqual(self.claude.BUDGET_USD, 15.0)  # $5.00 up to v0.3; raised once, before any v0.4 run (ANALYSIS_PLAN_v0.4.md)
+        self.assertEqual(self.claude.ClaudeModel(HAIKU, folder=self.tmp, send=None).ledger.budget, 15.0)
 
     def test_the_limit_is_on_the_account_whatever_folder_a_job_writes_to(self):
         """The seventh review: the ledger was a file in the results folder, so two copies of the kit could each

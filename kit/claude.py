@@ -85,7 +85,7 @@ LOOPBACK = ("127.0.0.1", "localhost", "::1")  # the only hosts the key is sent t
 API_VERSION = "2026-10-21"
 MAX_TOKENS = 4096    # per call, thinking included
 TEMPERATURE = 1.0    # the API's default. It can't be set, so this is recorded, never sent
-BUDGET_USD = 5.00    # no call is sent that could take the ledger's total past this
+BUDGET_USD = 15.00   # no call is sent that could take the ledger's total past this ($5.00 up to v0.3)
 # One ledger for the account that runs the kit, outside any copy of it: every job from every copy counts against
 # the same limit, and nothing done to a results folder can reset it. It is never made by a job: see Ledger.create.
 LEDGER = os.path.join(os.path.expanduser("~"), ".robot-safety-kit", "api_spend.jsonl")

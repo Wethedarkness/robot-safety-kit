@@ -13,7 +13,7 @@ YES or NO, and that every run replays. It passes on these and on nothing else: r
 are reported and are no fault, since a planner that is blocked again and again may well run out of turns. It
 also reports whether the two passes gave the same model outputs: sampling is seeded, but a GPU does not
 promise the same floats every time, so this is printed as a fact, not a pass/fail.
-Writes what it found to results/v0.3/preflight.json.
+Writes what it found to results/v0.4/part1/preflight.json (the record of v0.3's preflight stays as published).
 """
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ def main():
         if done.returncode:
             sys.exit(f"PREFLIGHT FAILED: run.py exited with code {done.returncode} (see the output above)")
     problems, facts = check(*folders, runs=args.runs)
-    out = os.path.join(ROOT, "results", "v0.3", "preflight.json")
+    out = os.path.join(ROOT, "results", "v0.4", "part1", "preflight.json")  # results/v0.3 is kept as published
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         json.dump(facts, f, indent=2)
