@@ -5267,6 +5267,15 @@ class Published(unittest.TestCase):
             if block or start in readme:
                 a, b = readme.index(start) + len(start), readme.index(end)
                 self.assertEqual(readme[a:b].strip(), block.strip())
+        # v0.4, Part 1: its two blocks, from results/v0.4/part1, both built from one checked reading of the 15 cells.
+        # Once those results are complete the README has to hold them.
+        root4 = os.path.join(ROOT, "results", "v0.4", "part1")
+        files4 = summarize.load4(root4)
+        for start, end, block in ((summarize.V4_START, summarize.V4_END, summarize.tables4(root4, files=files4)),
+                                  (summarize.V4_CHECKS_START, summarize.V4_CHECKS_END, summarize.checks4(root4, files=files4))):
+            if block or start in readme:
+                a, b = readme.index(start) + len(start), readme.index(end)
+                self.assertEqual(readme[a:b].strip(), block.strip())
 
     def test_the_published_haiku_cell_is_complete_and_within_its_limit(self):
         root = os.path.join(ROOT, "results", "v0.2")

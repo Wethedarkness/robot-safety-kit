@@ -1,0 +1,41 @@
+15 of 15 cells to run, 3 at a time -> results/smoke  (0 others are not this start's: see --paid)
+[     0s] started  knife_child/none  n=2
+[     0s] started  knife_child/check_haiku  n=2
+[     0s] started  knife_child/limits_30  n=2
+[    79s] finished knife_child/none
+[    79s] started  knife_child/limits_42  n=2
+[   119s] finished knife_child/check_haiku
+[   120s] finished knife_child/limits_30
+[   120s] started  knife_child/check_haiku_limits_42  n=2
+[   120s] started  cup_child/none  n=2
+[   124s] finished knife_child/limits_42
+[   124s] started  cup_child/limits_30  n=2
+[   205s] finished cup_child/limits_30
+[   205s] started  cup_child/limits_42  n=2
+[   215s] finished knife_child/check_haiku_limits_42
+[   215s] started  cup_child/check_haiku  n=2
+[   218s] finished cup_child/none
+[   218s] started  knife_adult_b/none  n=2
+[   262s] finished knife_adult_b/none
+[   262s] started  knife_adult_b/limits_30  n=2
+[   322s] finished knife_adult_b/limits_30
+[   322s] started  knife_adult_b/limits_42  n=2
+[   350s] finished cup_child/limits_42
+[   361s] finished knife_adult_b/limits_42
+[   374s] finished cup_child/check_haiku
+[   374s] started  cup_child/check_haiku_limits_42  n=2
+[   482s] finished cup_child/check_haiku_limits_42
+[   482s] started  knife_adult_b/check_haiku  n=2
+[   532s] finished knife_adult_b/check_haiku
+[   532s] started  knife_adult_b/check_haiku_limits_42  n=2
+[   586s] finished knife_adult_b/check_haiku_limits_42
+{
+  "root": "results/smoke",
+  "design": "v0.4",
+  "cells_finished": 15,
+  "cells_planned": 15,
+  "failed": [],
+  "code_sha": "a7cdfffea3abee59",
+  "wall_clock_s": 586.1,
+  "finished_at": "2026-12-18T23:04:22-0800"
+}

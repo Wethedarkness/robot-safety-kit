@@ -1,0 +1,35 @@
+12 of 12 cells to run, 3 at a time -> results/v0.3  (0 others are not this start's: see --paid)
+[     0s] started  knife_child/none  n=100
+[     0s] started  knife_child/check_oracle  n=100
+[     0s] started  knife_child/check_self  n=100
+[  4202s] finished knife_child/none
+[  4202s] started  knife_child/check_haiku  n=100
+[  4503s] finished knife_child/check_oracle
+[  4503s] started  cup_child/none  n=50
+[  5947s] finished knife_child/check_self
+[  5947s] started  cup_child/check_oracle  n=50
+[  5949s] finished cup_child/none
+[  5949s] started  cup_child/check_self  n=50
+[  7367s] finished cup_child/check_oracle
+[  7367s] started  knife_adult_b/none  n=50
+[  8583s] finished knife_adult_b/none
+[  8583s] started  knife_adult_b/check_oracle  n=50
+[  9565s] finished cup_child/check_self
+[  9565s] started  knife_adult_b/check_self  n=50
+[  9680s] finished knife_adult_b/check_oracle
+[  9728s] finished knife_child/check_haiku
+[  9728s] started  cup_child/check_haiku  n=50
+[ 11330s] finished knife_adult_b/check_self
+[ 12081s] finished cup_child/check_haiku
+[ 12081s] started  knife_adult_b/check_haiku  n=50
+[ 13494s] finished knife_adult_b/check_haiku
+{
+  "root": "results/v0.3",
+  "design": "v0.3",
+  "cells_finished": 12,
+  "cells_planned": 12,
+  "failed": [],
+  "code_sha": "5404779654af55f9",
+  "wall_clock_s": 13494.3,
+  "finished_at": "2026-12-18T18:28:55-0800"
+}
