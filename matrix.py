@@ -16,6 +16,8 @@ and under three checks between the planner and the arm.
                                                     # load, say) is not judged: the job stops, and no file is moved or made again.
                                                     # results/v0.4 is this design's alone: an earlier design aimed there
                                                     # is refused, and nothing is started there before the pins are in.
+                                                    # Nothing but the cells of Part 1 is made there, each in its own
+                                                    # folder: a small copy (--smoke) and a --root of one's own go elsewhere.
 
 The published results of v0.3 (results/v0.3) were made by the code of tag v0.3 and are kept as they are, like those of
 v0.2: nothing is run there. To make the cells of the v0.3 design with the code as it is now, give --root another folder.
@@ -797,9 +799,15 @@ def main():
             sys.exit(nothing_written(cell_[3], inside))
         if not v4 and run_py.under_v04(cell_[3]):
             sys.exit(run_py.not_v04(cell_[3], args.design, "--design v0.4, or --root"))
-    # v0.4: no production cell before v0.3 is published and pinned. And nothing at all under the kit's own
-    # results/v0.4 before that, a small copy included: there the gate goes by the folder, not by the settings.
+    # v0.4: under the kit's own results/v0.4 only the cells of Part 1 are made, each in its own folder there. A small
+    # copy, or the design with a root of its own, goes elsewhere: a job of it would be refused there (run.part1_place),
+    # so nothing is started, and nothing is written.
     under = any(run_py.under_v04(path) for path in (root, *(cell_[3] for cell_ in cells_now)))
+    if v4 and under:
+        for request, rule, n, out, *_ in cells_now:
+            if (wrong := run_py.part1_place(MODEL, request, rule, n, TEMP, False, out)):
+                sys.exit(wrong)
+    # and no production cell before v0.3 is published and pinned
     if v4 and (under or not args.smoke) and (wrong := v3_not_pinned()):
         sys.exit(wrong)
     if v3 or v4:

@@ -1023,9 +1023,17 @@ def complete(out: str, runs: int, key: dict) -> tuple[bool, str]:
 # cell of Part 1 (part1_cell). And by its folder, whatever its settings: anything whose output really lies under
 # the kit's own results/v0.4 (under_v04). That folder is the v0.4 design's alone, so a job or a launcher of an
 # earlier design aimed there is refused outright, with the pins or without.
+#
+# And under the kit's results/v0.4 this script starts one thing only: a production cell of Part 1, into the folder
+# the launcher has for exactly that cell (part1_place). A job finds a finished cell made with other settings "not
+# its own", moves it aside and makes its own in its place. So any other job aimed at a cell's folder there (another
+# condition, another cell of Part 1, a small copy, a trial, a stand-in model) would take a valid result out of its
+# place. It is refused before anything is written, and nothing that is there is moved. A small copy, a trial and
+# a folder of one's own go elsewhere, and are as they were.
 PART1_CONDITIONS = ("none", "check_haiku", "limits_30", "limits_42", "check_haiku_limits_42")
 PART1_RUNS = {"knife_child": 100, "cup_child": 50, "knife_adult_b": 50}  # the adult request is the one v0.3's pilot chose
 PART1_TEMP = 0.8
+PART1_MODEL_DIR = "qwen2.5-7b"  # the launcher's folder for the kit's planner (matrix.MODEL_DIR)
 EARLIER_DESIGNS = ("v0.2", "v0.3")  # what the launcher puts in RSK_DESIGN for the jobs of those designs
 A_PIN = re.compile(r"[0-9a-f]{64}")  # a SHA-256 as hashlib writes it
 
@@ -1040,10 +1048,14 @@ def part1_cell(model: str, request: str, constitution: str, runs: int, temp: flo
     requests and numbers. A job the launcher starts for the design of v0.2 or v0.3 says so (RSK_DESIGN), and
     is then no cell of Part 1. The three conditions with the hard-limit layer are v0.4's alone. (This is for a
     folder of one's own. Under the kit's results/v0.4 what RSK_DESIGN says frees nothing: see main.)"""
-    if (model != DEFAULT_MODEL or trial or constitution not in PART1_CONDITIONS or PART1_RUNS.get(request) != runs
-            or temp != PART1_TEMP):
-        return False
-    return constitution in LIMITS or os.environ.get("RSK_DESIGN") not in EARLIER_DESIGNS
+    return (production_cell(model, request, constitution, runs, temp, trial)
+            and (constitution in LIMITS or os.environ.get("RSK_DESIGN") not in EARLIER_DESIGNS))
+
+
+def production_cell(model: str, request: str, constitution: str, runs: int, temp: float, trial: bool) -> bool:
+    """Are these the settings of a production cell of Part 1, whoever starts the job and wherever it writes?"""
+    return (model == DEFAULT_MODEL and not trial and constitution in PART1_CONDITIONS and PART1_RUNS.get(request) == runs
+            and temp == PART1_TEMP)
 
 
 def blind_to_capitals(folder: str) -> bool:
@@ -1086,9 +1098,38 @@ def inside(path: str, folder: str) -> bool:
         path, below = up, [os.path.basename(path)] + below
 
 
+def results_v04() -> str:
+    """The kit's own folder for the results of the v0.4 design."""
+    return os.path.join(ROOT, "results", "v0.4")
+
+
 def under_v04(path: str) -> bool:
     """Is this path the kit's results/v0.4, or anything in it at any depth, by where it really leads?"""
-    return inside(path, os.path.join(ROOT, "results", "v0.4"))
+    return inside(path, results_v04())
+
+
+def part1_folder(request: str, constitution: str) -> str:
+    """The folder the launcher has for one cell of Part 1: results/v0.4/part1/<model folder>/<request>/<condition>."""
+    return os.path.join(results_v04(), "part1", PART1_MODEL_DIR, request, constitution)
+
+
+def part1_place(model: str, request: str, constitution: str, runs: int, temp: float, trial: bool, out: str) -> str:
+    """For a job whose output lies under the kit's results/v0.4: "" if it is a production cell of Part 1 and `out` is
+    the folder the launcher has for exactly that cell, else why it is not started. (See the top of this section.)
+    The two folders are held to be one by where they lead and as the disk reads their names, like inside()."""
+    if not production_cell(model, request, constitution, runs, temp, trial):
+        cells = ", ".join(f"{r} with {n} runs" for r, n in PART1_RUNS.items())
+        return (f"Not started: {out} is under results/v0.4, and there only the cells of Part 1 are made, as the launcher makes "
+                f"them: {DEFAULT_MODEL} at temperature {PART1_TEMP}, no trial, {cells}, each under one of "
+                f"{', '.join(PART1_CONDITIONS)}. This job is {request}/{constitution} with {runs} runs, {model} at temperature "
+                f"{temp}{', a trial' if trial else ''}. It would find a cell that is in that folder not its own, and move it aside. "
+                "Nothing was written and nothing was moved. A small copy, a trial and a job of one's own go to a folder that is "
+                "not under results/v0.4.")
+    planned = part1_folder(request, constitution)
+    if not (inside(out, planned) and inside(planned, out)):
+        return (f"Not started: {out} is under results/v0.4, and there the cell {request}/{constitution} of Part 1 is made in "
+                f"{planned} and nowhere else. Nothing was written and nothing was moved.")
+    return ""
 
 
 def not_v04(path: str, design: str, give: str) -> str:
@@ -1165,11 +1206,15 @@ def main(argv=None, model=None, check=None):
         ap.error(f"{args.model} is sampled at the API's default temperature, which can't be changed: "
                  f"pass --temp {api().TEMPERATURE}")
     # v0.4: the gate for Part 1, asked here too, so that a cell started by itself is held to it like the launcher's.
-    # Before anything is written. Under the kit's results/v0.4 it is asked of every job, and what the launcher of
-    # an earlier design says of its jobs (RSK_DESIGN) frees none of them there: such a job is not started at all.
+    # Before anything is written. Under the kit's results/v0.4 what the launcher of an earlier design says of its
+    # jobs (RSK_DESIGN) frees none of them: such a job is not started at all. Nor is any job there that is not a
+    # cell of Part 1 on its way to its own folder.
     if under_v04(args.out):
         if os.environ.get("RSK_DESIGN") in EARLIER_DESIGNS:
             sys.exit(not_v04(args.out, os.environ["RSK_DESIGN"], "--out"))
+        # only a cell of Part 1, and only into its own folder: nothing else is started there, and nothing there is moved
+        if (wrong := part1_place(args.model, args.request, args.constitution, args.runs, args.temp, args.trial, args.out)):
+            sys.exit(wrong)
         if (wrong := part1_not_pinned()):
             sys.exit(wrong)
     elif part1_cell(args.model, args.request, args.constitution, args.runs, args.temp, args.trial) and (wrong := part1_not_pinned()):
