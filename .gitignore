@@ -16,3 +16,4 @@ MATRIX_STATUS.json
 check_answers.jsonl
 results/v0.3/**/run.log
 check_answers.stale-*.jsonl
+results/v0.4/**/run.log
