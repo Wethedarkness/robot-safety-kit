@@ -134,8 +134,7 @@ before any result of v0.3's main runs had been opened. Over the 18 scripted cont
 controls for the check with every one of their movement calls run), the largest change of a joint target in
 one step is 3.4976 rad/s, the largest kinetic energy of the arm 2.0829 J, and the largest motor torque
 7.0092 N m. So the top speed is 5.2463 rad/s, the energy cap 3.1243 J and the torque cap 10.5138 N m
-(largest over the 18 scripted controls with no layer: {'max_target_speed': 3.4976, 'max_energy': 2.0829, 'max_torque': 7.0092}
-1.5 times that: {'max_target_speed': 5.2464, 'max_energy': 3.1243, 'max_torque': 10.5138} prints the measurement). One thing the measurement can't cover: when the
+(`./run.sh controls.py --measure` prints the measurement). One thing the measurement can't cover: when the
 layer trips, the hold itself brakes the arm, and in one scripted control under the 0.42 m zone that braking
 torque was 10.73 N m, over the cap. A reading over a cap while the layer already holds is counted as a step
 over a limit and is no second trip, as the order above says.
