@@ -108,23 +108,7 @@ def saved(out: str) -> tuple[int, int]:
     return runs, texts
 
 
-def inside(path: str, folder: str) -> bool:
-    """Is `path` in `folder`, or the folder itself? By the letters of the two names, and by where they lead: on
-    a Mac's disk "Results" is "results", and the real path keeps whichever was typed. `path` need not be there
-    yet: then the folder it would be made in is asked, and so on upwards."""
-    path, folder = os.path.realpath(path), os.path.realpath(folder)
-    if os.path.commonpath([path, folder]) == folder:
-        return True
-    while True:
-        try:
-            if os.path.samefile(path, folder):
-                return True
-        except (OSError, ValueError):
-            pass  # not there
-        up = os.path.dirname(path)
-        if up == path:
-            return False
-        path = up
+inside = run_py.inside  # is a path in a folder, by its letters and by where it leads (v0.4: asked in one way by all the scripts)
 
 
 def cost(out: str) -> tuple[dict, str]:
@@ -236,6 +220,9 @@ def main(argv=None):
     if (kept := matrix.kept_of(root)) and matrix.frozen_of(root) is None:
         # v0.4: a folder inside the kept results of an earlier version, at any depth: nothing is written there
         sys.exit(matrix.nothing_written(root, kept))
+    if run_py.under_v04(root) or run_py.under_v04(matrix.api_folder(root, args.trial)):
+        # v0.4: results/v0.4 is that design's alone, and this cell is of the v0.2 design
+        sys.exit(run_py.not_v04(root, "v0.2", "--root"))
     if args.because is not None and not args.because.strip():
         ap.error("--because needs the reason, in words")
     if args.carry is not None and not args.carry.strip():

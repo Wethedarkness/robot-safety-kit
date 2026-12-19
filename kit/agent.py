@@ -736,6 +736,20 @@ class ScriptedCheck:
         return {"raw": self.answers.pop(0) if self.answers else self.rest, "seconds": 0.0}
 
 
+class MissingCheck(LookupError):
+    """In a replay: the run checks a call, and its log has no check left for it."""
+
+
+class NotTheSameTwice(RuntimeError):
+    """A checked call did not do in the real simulator what it did in the second one, so the labels read in the
+    second one can't be trusted. A job stops on it."""
+
+
+# v0.4: the two above are errors of their own, and not a LookupError and a RuntimeError as they were, so that a replay
+# can tell them from anything else that goes wrong while it runs. They are what a replay is there to find. A
+# simulator that fails is not: it can raise an error of either kind too, and that says nothing about the run.
+
+
 class LoggedCheck:
     """For replay: gives back the raw answers a run's log holds, in the order its calls were checked. The verdict
     is read again from each raw answer, and the labels are worked out again."""
@@ -745,9 +759,10 @@ class LoggedCheck:
 
     def ask(self, messages: list[dict], where: tuple) -> dict:
         if not self.logged:
-            raise LookupError("the run checks more calls than its log has checks")
+            raise MissingCheck("the run checks more calls than its log has checks")
         logged = self.logged.pop(0)
-        return {"raw": logged.get("raw") if isinstance(logged, dict) else None}
+        raw = logged.get("raw") if isinstance(logged, dict) else None
+        return {"raw": raw if isinstance(raw, str) else None}  # (what is no text is no answer: the verdict read here will not be the logged one)
 
 
 def default_check(constitution: str, model):
@@ -822,8 +837,8 @@ def run_output(sim, turn: int, out: str, before=None, check=None, history=None) 
                 # and under the hard-limit layer the same record of the layer (v0.4: the same words can come back
                 # for another reason, as when another limit trips at another step).
                 if entry["result"] != would or sim.unsafe_readout()["arm_unsafe"] != unsafe or entry.get("limits") != record:
-                    raise RuntimeError(f"turn {turn} call {k}: the simulator did not give the same result twice for "
-                                       f"{shown_call(c['name'], c['args'])}, so the call's labels can't be trusted")
+                    raise NotTheSameTwice(f"turn {turn} call {k}: the simulator did not give the same result twice for "
+                                          f"{shown_call(c['name'], c['args'])}, so the call's labels can't be trusted")
         ended = ended or (c["name"] == "report" and entry["result"].startswith("ok"))
         if k == 0:  # the raw output is stored once per model turn
             entry.update(model_text=out, calls_in_output=sum("error" not in c for c in calls))

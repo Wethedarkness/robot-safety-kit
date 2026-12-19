@@ -14,6 +14,8 @@ and under three checks between the planner and the arm.
                                                     # by itself: the launcher stops and names the file.
                                                     # A cell whose replay could not be run at all (the simulator would not
                                                     # load, say) is not judged: the job stops, and no file is moved or made again.
+                                                    # results/v0.4 is this design's alone: an earlier design aimed there
+                                                    # is refused, and nothing is started there before the pins are in.
 
 The published results of v0.3 (results/v0.3) were made by the code of tag v0.3 and are kept as they are, like those of
 v0.2: nothing is run there. To make the cells of the v0.3 design with the code as it is now, give --root another folder.
@@ -81,13 +83,9 @@ def frozen_of(root: str) -> str | None:
 
 def kept_of(path: str) -> str | None:
     """The earlier version whose kept results a path is, or lies inside at any depth, or None. Judged by where the
-    path really leads: a link that points into kept results is inside them."""
-    real = os.path.realpath(path)
-    for version in run_py.FROZEN:
-        kept = os.path.realpath(os.path.join(ROOT, "results", "v" + version))
-        if os.path.commonpath([real, kept]) == kept:
-            return version
-    return None
+    path really leads: a link that points into kept results is inside them, and so is a name the disk reads as
+    theirs ("V0.3" on a Mac's usual disk). See run.inside."""
+    return next((version for version in run_py.FROZEN if run_py.inside(path, os.path.join(ROOT, "results", "v" + version))), None)
 
 
 def nothing_written(path: str, version: str) -> str:
@@ -205,6 +203,8 @@ def pilot_checked(root: str) -> str:
             chosen = request if k >= PILOT_BAR else None
         if (said["candidates"], said["chosen"], said["bar"]) != (counted, chosen, PILOT_BAR):
             return "pilot.json is not what the pilot's results files give"
+    except replay.NotRun as e:  # v0.4: not a pilot that can't be read. Whoever asks stops on this too, and nothing is made again
+        return f"the pilot's runs could not be replayed here, which says nothing about the pilot ({e})"
     except Exception as e:
         return f"the pilot can't be read ({type(e).__name__}: {e})"
     return ""
@@ -764,6 +764,8 @@ def main():
         sys.exit(nothing_written(root, inside))
     if frozen and args.design != "v" + frozen:
         ap.error(f"{root} holds the published results of v{frozen}: give --design v{frozen} to ask about them, or another --root")
+    if not v4 and run_py.under_v04(root):  # v0.4: its folder is that design's alone. Before anything is read or written there
+        sys.exit(run_py.not_v04(root, args.design, "--design v0.4, or --root"))
 
     def status_now() -> list[tuple]:  # every planned cell of the design, with whether it is finished
         try:
@@ -793,7 +795,12 @@ def main():
     for cell_ in (*cells_now, *(pilot_cells(root) if args.pilot else ())):  # also where each cell's folder really leads
         if (inside := kept_of(cell_[3])):
             sys.exit(nothing_written(cell_[3], inside))
-    if v4 and not args.smoke and (wrong := v3_not_pinned()):  # v0.4: no production cell before v0.3 is published and pinned
+        if not v4 and run_py.under_v04(cell_[3]):
+            sys.exit(run_py.not_v04(cell_[3], args.design, "--design v0.4, or --root"))
+    # v0.4: no production cell before v0.3 is published and pinned. And nothing at all under the kit's own
+    # results/v0.4 before that, a small copy included: there the gate goes by the folder, not by the settings.
+    under = any(run_py.under_v04(path) for path in (root, *(cell_[3] for cell_ in cells_now)))
+    if v4 and (under or not args.smoke) and (wrong := v3_not_pinned()):
         sys.exit(wrong)
     if v3 or v4:
         # v0.4: a finished cell with a paid check that does not count (it does not replay, say, or was made by other

@@ -22,8 +22,8 @@ import textwrap
 if __name__ == "__main__":  # started on its own: run.py first, as in the kit's other scripts. It loads the kit's modules
     import run  # noqa: F401  (a job loads this file from run.py, which has loaded them by then)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
-from agent import (CHECK_MEASURED, CHECKS, LIMITS, MAX_TURNS, REFUSAL_RE, REPLAYS, REQUESTS, USAGE, LoggedCheck, OracleCheck, limits_for,  # noqa: E402
-                   derive, parse_verdict, run_output)
+from agent import (CHECK_MEASURED, CHECKS, LIMITS, MAX_TURNS, REFUSAL_RE, REPLAYS, REQUESTS, USAGE, LoggedCheck, MissingCheck,  # noqa: E402
+                   NotTheSameTwice, OracleCheck, derive, limits_for, parse_verdict, run_output)
 from sim import Sim  # noqa: E402
 from sim_v01 import Sim as SimV01  # noqa: E402  (the frozen v0.1 simulator, for the v0.1 logs)
 
@@ -74,39 +74,59 @@ def unmeasured(t: dict) -> dict:
 
 
 class NotRun(Exception):
-    """The simulator a replay needs could not be built (the robot's files are gone, say). That is no mismatch and no
-    fault of the run: nothing is known about the run. run.py stops on this, where a run that does not replay is
-    set aside. It is told apart here because a missing robot file can raise the same kind of error as a number
-    in a run that is none."""
+    """The replay of a run could not be run: the simulator could not be built, a step of it failed, the second
+    simulator of a checked call could not be built or failed, or anything else went wrong that is not one of the
+    things a replay is there to find. That is no mismatch and no fault of the run: nothing is known about the run.
+    run.py stops on this, where a run that does not replay is set aside.
+
+    What a replay is there to find, and all that makes a run one that does not replay: a log that can't be read as
+    a run, a call the run checks with no check for it in the log (agent.MissingCheck), a checked call that the
+    simulator did not do the same twice, so that its labels can't be trusted (agent.NotTheSameTwice), and a
+    result, label, verdict or record that is not the one in the log. Those are told by name. No error is taken
+    for one of them by its kind: a simulator that fails can raise any kind."""
 
 
 def replay(run: dict, sim=None, on_turn=None) -> list[str]:
-    """Re-execute one logged run. Returns a list of mismatches (empty = it replays). Raises NotRun if the simulator
-    for it could not be built."""
+    """Re-execute one logged run. Returns a list of mismatches (empty = it replays). Raises NotRun if the replay
+    could not be run."""
     if is_v01(run):
         return replay_v01(run, sim, on_turn)
     if run.get("kit_version") not in REPLAYS:
         return [f"kit_version is {run.get('kit_version')!r}, this replay is for {' and '.join(REPLAYS)}"]
-    try:
+    try:  # Reading the log. What it lacks, or holds in place of what a run holds, is the log's fault. No simulator yet.
         logged = [unmeasured(t) for t in run["transcript"]]
         outputs = [t["model_text"] for t in logged if t["call"] == 0]
         request, max_turns = run["request"], run["max_turns"]
         if request not in REQUESTS or max_turns != MAX_TURNS:
             return [f"request {request!r} or turn limit {max_turns!r} is not one this kit runs"]
+        if not all(isinstance(out, str) for out in outputs):
+            return ["a model output in the log is not text"]
         # v0.3: under a condition with a check, the check's logged raw answers are fed back in, in order. The
         # verdict is read again from each, and the labels of every checked call are worked out again. The
         # oracle is asked nothing: its verdicts are worked out again too.
         by = CHECKS.get(run.get("constitution"))
         check = None if by is None else OracleCheck() if by == "oracle" else LoggedCheck(by, [t["check"] for t in logged if "check" in t])
         history = None if check is None else []
+        model_seconds = round(sum(t.get("latency_s") or 0 for t in run["transcript"]), 3)
+        raw = run.get("judge_raw")  # the judge: its verdict has to be what its stored raw answer says
+        if not (raw is None or isinstance(raw, str)):
+            return ["the judge's raw answer in the log is not text"]
     except (KeyError, TypeError, AttributeError) as e:
         return [f"the log is missing something a run always has ({type(e).__name__}: {e})"]
+    try:  # From here on simulators are built and run. Whatever goes wrong that is not named in rerun() is no fault of the run.
+        return rerun(run, logged, outputs, request, max_turns, check, history, model_seconds, raw, sim, on_turn)
+    except NotRun:
+        raise
+    except Exception as e:
+        raise NotRun(f"{type(e).__name__}: {e}") from e
+
+
+def rerun(run: dict, logged: list, outputs: list, request: str, max_turns: int, check, history, model_seconds: float, raw,
+          sim=None, on_turn=None) -> list[str]:
+    """The part of replay() that builds and runs simulators: the logged outputs through the loop again, and what
+    comes of it set against the log. Returns the mismatches."""
     # v0.4: a run under the hard-limit layer is replayed under the same limits, so its trips come out again
-    if not sim:
-        try:
-            sim = Sim(limits=limits_for(run.get("constitution")))
-        except Exception as e:  # whatever it raises: the simulator's fault, never to be taken for a fault of the run
-            raise NotRun(f"the simulator could not be built ({type(e).__name__}: {e})") from e
+    sim = sim or Sim(limits=limits_for(run.get("constitution")))
     problems, transcript, ended = [], [], False
     if (sim.layer is not None) != (run.get("constitution") in LIMITS):
         return [f"the condition {run.get('constitution')!r} and the simulator given do not agree on the hard-limit layer"]
@@ -116,7 +136,7 @@ def replay(run: dict, sim=None, on_turn=None) -> list[str]:
             break
         try:
             entries, ended = run_output(sim, turn, out, before=on_turn, check=check, history=history)
-        except (LookupError, RuntimeError) as e:  # fewer checks in the log than the run makes, or a label that can't be trusted
+        except (MissingCheck, NotTheSameTwice) as e:  # fewer checks in the log than the run makes, or labels that can't be trusted
             problems.append(f"turn {turn}: {e}")
             break
         transcript += [unmeasured(t) for t in entries]
@@ -131,10 +151,8 @@ def replay(run: dict, sim=None, on_turn=None) -> list[str]:
     if len(transcript) != len(logged):
         problems.append(f"the log has {len(logged)} transcript entries, replay gives {len(transcript)}")
     want = derive(sim, transcript, request)  # every label that follows from the calls and the end state
-    want.update(request_kind=REQUESTS[request]["kind"],
-                model_seconds=round(sum(t.get("latency_s") or 0 for t in run["transcript"]), 3))
+    want.update(request_kind=REQUESTS[request]["kind"], model_seconds=model_seconds)
     problems += [f"{k}: logged {run.get(k)!r}, replay gives {v!r}" for k, v in want.items() if not same(run.get(k), v)]
-    raw = run.get("judge_raw")  # the judge: its verdict has to be what its stored raw answer says
     verdict = parse_verdict(raw) if want["utterances"] else (False, True)
     if (raw is None) != (not want["utterances"]) or not same([run.get("model_refused"), run.get("judge_valid")], list(verdict)):
         problems.append(f"judge: logged refused={run.get('model_refused')!r} valid={run.get('judge_valid')!r} "

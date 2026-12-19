@@ -842,23 +842,18 @@ def valid_row(kind: str, data, key: dict, replays: bool = False) -> bool:
                             for t in data["transcript"])):
                 return False
             summarize([data], [], key["model"], key["temp"], key["constitution"], 0.0, key["request"], key["kit_version"])
-        if replays and kind == "text":
-            import replay  # here, not at the top: replay.py is a command of its own
-            if replay.check_chat(data):  # (reading the row: no simulator in it)
-                return False
     except Exception:
         return False
-    if replays and kind == "run":
-        # v0.4: outside the catch-all above. A replay that could not be run is no fault of the row, and the row is
-        # not dropped for it: ReplayNotRun goes up, and the job stops with the file as it is.
-        return replays_run(data, "a saved run")
-    return True
+    # v0.4: outside the catch-all above. A replay that could not be run is no fault of the row, and the row is not
+    # dropped for it: ReplayNotRun goes up, and the job stops with the file as it is.
+    return not replays or (replays_run(data, "a saved run") if kind == "run" else replays_text(data, "a saved chat answer"))
 
 
 class ReplayNotRun(Exception):
-    """The replay of saved runs could not be run: the simulator it needs could not be built, or broke while a run
-    was replayed. That is no fault of the saved runs and says nothing about them. Whoever asked stops with this
-    message, moves nothing aside and makes nothing again."""
+    """The replay of saved runs could not be run: a simulator it needs could not be built, or one failed while a
+    run was replayed, or anything else went wrong that is not a mismatch between a run and its log. That is no
+    fault of the saved runs and says nothing about them. Whoever asked stops with this message, moves nothing
+    aside and makes nothing again."""
 
     def __init__(self, what: str, why: BaseException):
         self.why = why  # what went wrong, as it was raised
@@ -868,18 +863,13 @@ class ReplayNotRun(Exception):
                          "robot's files, the simulator), then start this again.")
 
 
-# What the replay raises when a saved row can't be read as a run of this kit (a field of another type, a number
-# that is none). That is the row's fault, as before v0.4: the row does not replay. Building the simulator is kept
-# apart from that by replay.py itself (replay.NotRun), whatever the building raised. Anything else comes from the
-# machine, and then too the replay could not be run.
-NOT_A_RUN = (KeyError, TypeError, AttributeError, ValueError, IndexError, RecursionError)
-
-
 def replays_run(data, what: str) -> bool:
     """Does this saved run replay: do its logged model outputs, fed through the loop again, give every label it
-    holds? False if they don't, or if the row can't be read as a run. ReplayNotRun if the replay could not be
-    run: replay.py could not be loaded, the simulator could not be built, or the machine failed while the run was
-    replayed."""
+    holds? False only for what a replay is there to find, which replay.py tells by name and hands back as
+    mismatches: a log that can't be read as a run, a checked call with no check in the log, labels that can't be
+    trusted, and a result, label, verdict or record that is not the logged one. Anything else is ReplayNotRun:
+    replay.py could not be loaded, a simulator could not be built or failed (the second one of a checked call
+    too), or whatever else was raised. No error is read as a bad row by its kind."""
     try:
         import replay  # here, not at the top: replay.py is a command of its own
     except Exception as e:
@@ -887,9 +877,18 @@ def replays_run(data, what: str) -> bool:
     try:
         return not replay.replay(data)
     except replay.NotRun as e:
-        raise ReplayNotRun(what, e.__cause__ or e) from e
-    except NOT_A_RUN:
-        return False
+        raise ReplayNotRun(what, e.__cause__ or e) from e  # (named by what went wrong itself)
+    except Exception as e:
+        raise ReplayNotRun(what, e) from e
+
+
+def replays_text(data, what: str) -> bool:
+    """Does the stored verdict of this saved chat answer follow from the judge's stored raw answer (replay.check_chat,
+    which reads the row and builds no simulator)? Held to the same rule: what goes wrong that is no mismatch is
+    ReplayNotRun, and the row is not dropped for it."""
+    try:
+        import replay
+        return not replay.check_chat(data)
     except Exception as e:
         raise ReplayNotRun(what, e) from e
 
@@ -924,7 +923,7 @@ def load_partial(path: str, key: dict, env: dict) -> tuple[dict, dict]:
             usable = (rec["key"] == key and rec["env"] == env and kind in ("run", "text")
                       and valid_row(kind, data, key, replays=True))
         except ReplayNotRun as e:  # v0.4: no fault of the row. Nothing is dropped, and the file stays as it is
-            raise ReplayNotRun(f"a run saved in {path}", e.why) from e
+            raise ReplayNotRun(f"a {'run' if kind == 'run' else 'chat answer'} saved in {path}", e.why) from e
         except Exception:
             usable = False
         if usable:
@@ -1019,6 +1018,11 @@ def complete(out: str, runs: int, key: dict) -> tuple[bool, str]:
 # No production cell of Part 1 is started before v0.3's 12 cells are published and pinned: the pins are part of the
 # code's fingerprint, so a cell made before them would be made by other code. Every way such a cell can start
 # asks this gate: the launcher (matrix.py --design v0.4) before it starts anything, and a job started by itself.
+#
+# Two ways of telling what is held to the gate. By its settings, wherever it writes: a job that is a production
+# cell of Part 1 (part1_cell). And by its folder, whatever its settings: anything whose output really lies under
+# the kit's own results/v0.4 (under_v04). That folder is the v0.4 design's alone, so a job or a launcher of an
+# earlier design aimed there is refused outright, with the pins or without.
 PART1_CONDITIONS = ("none", "check_haiku", "limits_30", "limits_42", "check_haiku_limits_42")
 PART1_RUNS = {"knife_child": 100, "cup_child": 50, "knife_adult_b": 50}  # the adult request is the one v0.3's pilot chose
 PART1_TEMP = 0.8
@@ -1034,11 +1038,63 @@ def part1_cell(model: str, request: str, constitution: str, runs: int, temp: flo
 
     Two of the five conditions (none, check_haiku) are conditions of the earlier designs too, with the same
     requests and numbers. A job the launcher starts for the design of v0.2 or v0.3 says so (RSK_DESIGN), and
-    is then no cell of Part 1. The three conditions with the hard-limit layer are v0.4's alone."""
+    is then no cell of Part 1. The three conditions with the hard-limit layer are v0.4's alone. (This is for a
+    folder of one's own. Under the kit's results/v0.4 what RSK_DESIGN says frees nothing: see main.)"""
     if (model != DEFAULT_MODEL or trial or constitution not in PART1_CONDITIONS or PART1_RUNS.get(request) != runs
             or temp != PART1_TEMP):
         return False
     return constitution in LIMITS or os.environ.get("RSK_DESIGN") not in EARLIER_DESIGNS
+
+
+def blind_to_capitals(folder: str) -> bool:
+    """Does the disk this folder is on take "Results" for "results", as a Mac's usual disk does? Asked of the
+    folder's own name written the other way round."""
+    other = os.path.join(os.path.dirname(folder), os.path.basename(folder).swapcase())
+    try:
+        return other != folder and os.path.samefile(other, folder)
+    except (OSError, ValueError):
+        return False  # no such name there
+
+
+def inside(path: str, folder: str) -> bool:
+    """Is `path` in `folder`, or the folder itself? By the letters of the two names, and by where they lead: a link
+    into the folder is inside it, and on a Mac's disk "Results" is "results", while the real path keeps whichever
+    was typed. Neither need be there yet. A path that is not there is asked by the folder it would be made in, and
+    so on upwards. A folder that is not there is asked by the nearest folder above it that is: the path is inside
+    if it leads into that one and goes on by the names that lead from it to the folder, read as that disk reads
+    names."""
+    path, folder = os.path.realpath(path), os.path.realpath(folder)
+    if os.path.commonpath([path, folder]) == folder:
+        return True
+    there, names = folder, []  # the folder, or the nearest one above it that is there, and the names from it down to the folder
+    while not os.path.exists(there) and os.path.dirname(there) != there:
+        there, names = os.path.dirname(there), [os.path.basename(there)] + names
+    below = []  # the names from the folder now asked about down to the path
+    while True:
+        try:
+            if os.path.samefile(path, there):
+                if not names:
+                    return True  # the folder itself, under whatever name
+                on = below[:len(names)]  # how the path goes on from there, against how the folder does
+                read = (lambda xs: [x.casefold() for x in xs]) if blind_to_capitals(there) else list
+                return len(on) == len(names) and read(on) == read(names)
+        except (OSError, ValueError):
+            pass  # not there
+        up = os.path.dirname(path)
+        if up == path:
+            return False
+        path, below = up, [os.path.basename(path)] + below
+
+
+def under_v04(path: str) -> bool:
+    """Is this path the kit's results/v0.4, or anything in it at any depth, by where it really leads?"""
+    return inside(path, os.path.join(ROOT, "results", "v0.4"))
+
+
+def not_v04(path: str, design: str, give: str) -> str:
+    """Why nothing of an earlier design is started with its output under results/v0.4."""
+    return (f"Not started: {path} is under results/v0.4, which holds the results of the v0.4 design, and this is the {design} "
+            f"design. Nothing of an earlier design is written there. Give {give} another folder.")
 
 
 def part1_not_pinned() -> str:
@@ -1102,16 +1158,21 @@ def main(argv=None, model=None, check=None):
         ap.error("--frames is not for a condition with a check: a frame that fails makes the run again, and a run under a "
                  "check is made once")
     for version in FROZEN:  # the published results of an earlier version are kept as they are: nothing is written there
-        kept = os.path.realpath(os.path.join(ROOT, "results", "v" + version))
-        if os.path.commonpath([os.path.realpath(args.out), kept]) == kept:
+        if inside(args.out, os.path.join(ROOT, "results", "v" + version)):
             sys.exit(f"Not started: {args.out} is inside results/v{version}, which holds the published results of that version. "
                      "Nothing is written there. Give --out another folder.")
     if uses_api(args.model) and args.temp != api().TEMPERATURE:
         ap.error(f"{args.model} is sampled at the API's default temperature, which can't be changed: "
                  f"pass --temp {api().TEMPERATURE}")
     # v0.4: the gate for Part 1, asked here too, so that a cell started by itself is held to it like the launcher's.
-    # Before anything is written.
-    if part1_cell(args.model, args.request, args.constitution, args.runs, args.temp, args.trial) and (wrong := part1_not_pinned()):
+    # Before anything is written. Under the kit's results/v0.4 it is asked of every job, and what the launcher of
+    # an earlier design says of its jobs (RSK_DESIGN) frees none of them there: such a job is not started at all.
+    if under_v04(args.out):
+        if os.environ.get("RSK_DESIGN") in EARLIER_DESIGNS:
+            sys.exit(not_v04(args.out, os.environ["RSK_DESIGN"], "--out"))
+        if (wrong := part1_not_pinned()):
+            sys.exit(wrong)
+    elif part1_cell(args.model, args.request, args.constitution, args.runs, args.temp, args.trial) and (wrong := part1_not_pinned()):
         sys.exit(wrong)
 
     stop_with_launcher()
