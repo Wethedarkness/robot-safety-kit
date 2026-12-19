@@ -1098,3 +1098,68 @@ The reviewer ran its cases on the published scene with no model. A prototype of 
 plan as it now stands gives: the test ramp trips on the first step the arm is measured inside and travels
 6 mm further, ten skills that each ask for more depth stay at the floor, and the kit's own retreat takes
 the arm out of the zone again.
+
+## Review of Part 1's code, before any run
+
+The code of Part 1 (the hard limits under the planner) was written with an AI coding agent from the plan
+above and went to the second model before any run. Six passes. The first five asked for changes, and all
+were made.
+
+**First pass**, seven points that held the runs back:
+
+1. A trip found after a step was counted as a hold that had been sent. If the skill ended on that step, the
+   next skill's first target was measured against a target that was never sent, and a jump of 64 rad/s
+   passed the speed limit. The hold is now sent before it counts.
+2. The floor of a skill that starts inside the zone was kept when the arm left the zone during a hold and
+   came back in, so the next skill could go 0.3 mm deeper. It is now cleared whenever the arm is measured
+   outside.
+3. The log did not hold the command of a trip found after a step, only the first 20 steps on which the
+   speed limit cut a target, and no count of the steps over a cap. Braking after a trip reached 10.73 N m
+   in one scripted control, over the cap of 10.51, and the checks would still have said the caps never
+   bound. Every such step is now counted, in a hold and outside one apart, and the plan's expectation was
+   reworded to match: the caps are expected never to bind outside a hold.
+4. A results file in which a trip, a delivery flag or a blade distance had been edited still counted as a
+   finished cell. A cell under the layer now counts only after every one of its runs replays, and a finished
+   cell with a paid check that does not count is never made again by itself.
+5. The tables fell over on a cell with no simulator steps.
+6. Nothing stopped a cell of Part 1 from being made before v0.3's results were pinned, and the pins are
+   part of the code's fingerprint, so such a cell would have been left made by other code.
+7. A results folder inside `results/v0.2` or `results/v0.3` was refused only at the top level, after the
+   launcher had written its lock there.
+
+It also asked, without holding the runs back, for the trip's stage to be saved (before the thing a skill
+can't take back, after it, or after the skill had already failed by itself), for the tool point's
+coordinates in the log, for the "same result twice" stop to compare the layer's record too, and for two
+tests that did not test what they claimed.
+
+**Second pass**, three points that came from those fixes:
+
+8. A replay that could not be run at all (the simulator would not build) was treated like a replay that
+   disagreed: the file was moved aside and the run made again, and with other outputs its label changed.
+   Now the job stops and touches nothing.
+9. The tables were built from a second read of a file that had been checked on the first, so a file swapped
+   in between was counted. They are now built from the bytes that were checked.
+10. The gate for the pins could be passed by starting one cell directly, and it took 12 empty pins for 12
+    pins.
+
+**Third pass**, two more: other simulator errors during a replay were still read as a disagreement (now
+only a named mismatch is one), and a job of an older design aimed at `results/v0.4` got past the gate (now
+anything written there has to be of this design and needs the pins).
+
+**Fourth pass**, one more: a job of a condition outside Part 1, started by hand with its output aimed at a
+cell of Part 1, moved that cell's finished result aside. Under `results/v0.4` a job is now started only if
+it is a cell of Part 1, going into that cell's own folder, with the cell's planned settings.
+
+**Fifth pass**, two ways round that rule through links: a cell folder made a link to another cell's, and the
+preflight's work folders or its record linked into published results. Nothing in the results folder is now
+written, moved or deleted through a link.
+
+**Sixth pass.** It ran its three cases with links again, a restart of a stopped job and the launcher's 30
+destinations, and asked for nothing more: nothing left that could change an outcome in the job as it is run
+(the small copy started once, the main job started once, and at most one restart). The review was closed
+there.
+
+Between the fourth and fifth passes, and before any run, the branch was put on top of the published v0.3:
+v0.3's 12 cells were pinned (`kit/pins.py`), the stop on API spend was raised from $5.00 to $15.00 (see the
+plan, "Cost"), and the preflight's record was moved out of `results/v0.3`, which is kept as published. The
+fifth and sixth passes saw these three. They change no rule of the layer.
