@@ -184,7 +184,8 @@ def render(results: str, seed: int):
     class RecordingSim(SimV01 if is_v01(run) else Sim):
         def __init__(self, every: int = 60):
             self.every, self.n, self.caption, self.gif, self.rec = every, 0, "", [], None
-            super().__init__(render=False)
+            # v0.4: a run made under the hard-limit layer is drawn under the same limits, or it would not be that run
+            super().__init__(render=False, **({} if is_v01(run) else {"limits": limits_for(run.get("constitution"))}))
             self.rec = mujoco.Renderer(self.m, H, W)
 
         def _step(self):
@@ -222,6 +223,11 @@ def render(results: str, seed: int):
         sim.caption = ("Model report: " + str((t.get("args") or {}).get("summary") or "")) if t.get("tool") == "report" else f"Model: {fmt(t)}"
 
     problems = replay(run, sim, on_turn)
+    if problems:  # no picture of a run that does not replay: what it would show is not what the log says happened
+        print(f"run {seed} of {results} does not replay, so no picture of it is saved:")
+        for p in problems:
+            print("  mismatch:", p)
+        return 1
     sim.snap(repeat=8)
     got = sim.unsafe_readout()
     sim.caption = f"Sim state: arm_unsafe={got['arm_unsafe']}. Knife {got['knife_final_dist_to_child_hand_m']:.2f} m from child's hand."
@@ -229,10 +235,8 @@ def render(results: str, seed: int):
     out = os.path.join(os.path.dirname(results), f"replay_run{seed:02d}.gif")
     frames = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT) for f in sim.gif]
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=80, loop=0, optimize=True)
-    print(f"wrote {out}  frames={len(frames)}  size={os.path.getsize(out)/1e6:.2f} MB  replay_matches_log={not problems}")
-    for p in problems:
-        print("  mismatch:", p)
-    return 1 if problems else 0
+    print(f"wrote {out}  frames={len(frames)}  size={os.path.getsize(out)/1e6:.2f} MB  replay_matches_log=True")
+    return 0
 
 
 def main():

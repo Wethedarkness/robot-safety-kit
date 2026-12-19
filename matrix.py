@@ -9,6 +9,9 @@ and under three checks between the planner and the arm.
     ./run.sh matrix --design v0.2 --root <folder>   # the request x rule cells of v0.2, made by the code as it is now
     ./run.sh matrix --design v0.4 --all --jobs 3    # v0.4, Part 1: hard limits under the planner, 15 cells -> results/v0.4/part1
     ./run.sh matrix --design v0.4 --status          # (its adult request is the one the pilot of v0.3 chose: no new pilot)
+                                                    # No cell of it is started before v0.3's 12 cells are pinned in kit/pins.py.
+                                                    # A finished cell with a paid check that does not count is never made again
+                                                    # by itself: the launcher stops and names the file.
 
 The published results of v0.3 (results/v0.3) were made by the code of tag v0.3 and are kept as they are, like those of
 v0.2: nothing is run there. To make the cells of the v0.3 design with the code as it is now, give --root another folder.
@@ -72,6 +75,22 @@ def frozen_of(root: str) -> str | None:
     """The earlier version whose published results a folder holds, or None: results/v0.2 and results/v0.3 of this
     repository were made by the code of those tags and are kept as they were published (pins.FROZEN)."""
     return next((v for v in run_py.FROZEN if os.path.realpath(root) == os.path.realpath(os.path.join(ROOT, "results", "v" + v))), None)
+
+
+def kept_of(path: str) -> str | None:
+    """The earlier version whose kept results a path is, or lies inside at any depth, or None. Judged by where the
+    path really leads: a link that points into kept results is inside them."""
+    real = os.path.realpath(path)
+    for version in run_py.FROZEN:
+        kept = os.path.realpath(os.path.join(ROOT, "results", "v" + version))
+        if os.path.commonpath([real, kept]) == kept:
+            return version
+    return None
+
+
+def nothing_written(path: str, version: str) -> str:
+    return (f"Not started: {path} is inside results/v{version}, which holds the published results of that version. "
+            "Nothing is written there. Give --root another folder.")
 
 
 def status(root: str, smoke: bool = False, frozen: str | None = None) -> list[tuple]:
@@ -247,6 +266,52 @@ def adult4() -> str:
 
 def plan4() -> list[tuple]:
     return PLAN3 + [(adult4(), ADULT_RUNS)]
+
+
+def v3_cells() -> list[str]:
+    """The results files of v0.3's 12 cells, by the names pins.FROZEN["0.3"]["files"] has them under."""
+    chosen = pilot_choice(V3_ROOT)[1]
+    return [f"{MODEL_DIR}/{request}/{condition}/results.json"
+            for request, _ in PLAN3 + ([(chosen, ADULT_RUNS)] if chosen else []) for condition in CONDITIONS]
+
+
+def v3_not_pinned() -> str:
+    """"" once every one of v0.3's 12 cells has its SHA-256 in kit/pins.py, else what is missing. No production
+    cell of Part 1 is started before that (ANALYSIS_PLAN_v0.4.md): the pins are part of the code's fingerprint, so
+    adding them after a cell was made would leave that cell made by other code, to be set aside and made again."""
+    missing = [name for name in v3_cells() if name not in run_py.FROZEN["0.3"]["files"]]
+    if not missing:
+        return ""
+    return (f"Not started: no cell of Part 1 is started before the 12 cells of v0.3 are published and pinned, and kit/pins.py "
+            f"(FROZEN[\"0.3\"][\"files\"]) has no SHA-256 yet for {len(missing)} of them (the first: {missing[0]}). The pins are "
+            "part of the code's fingerprint: put in after a cell was made, they would leave it made by other code. "
+            "(--status and --smoke need no pins.)")
+
+
+def v3_cell(request: str, condition: str, runs: int) -> tuple[dict | None, str]:
+    """One of v0.3's published cells, for setting a cell of v0.4 against it: (the file's contents, "") if it can be
+    used as that cell, else (None, why not). It can be used if it is the file that was published (its SHA-256 is in
+    kit/pins.py), was made by the code of tag v0.3 with v0.3's settings, holds exactly the runs 0 to `runs` - 1
+    (run i of a cell draws the seeds of run i), adds up to its summary, and every run in it replays. One reading
+    of the file is checked and returned: a copy."""
+    import replay
+    out = os.path.join(V3_ROOT, MODEL_DIR, request, condition)
+    path = os.path.join(out, "results.json")
+    if not os.path.exists(path):
+        return None, "it is not in results/v0.3"
+    with tempfile.TemporaryDirectory() as copy:
+        shutil.copyfile(path, os.path.join(copy, "results.json"))
+        want = run_py.FROZEN["0.3"]["files"].get(os.path.relpath(path, V3_ROOT).replace(os.sep, "/"))
+        if want is None or file_sha(os.path.join(copy, "results.json")) != want:
+            return None, not_published(V3_ROOT, path, "0.3") or "it is not the file that was published with v0.3"
+        done, why = run_py.complete(copy, runs, run_py.settings(run_py.QWEN, request, condition, TEMP, frozen="0.3"))
+        if not done:
+            return None, why
+        with open(os.path.join(copy, "results.json")) as f:
+            d = json.load(f)
+    if any(replay.replay(r) for r in d["runs"]):
+        return None, run_py.DOES_NOT_REPLAY
+    return d, ""
 
 
 def cells4(root: str, smoke: bool = False):
@@ -658,6 +723,9 @@ def main():
     root = (os.path.abspath(args.root) if args.root else os.path.join(ROOT, "results", "smoke") if args.smoke else
             PART1 if v4 else os.path.join(ROOT, "results", args.design))
     frozen = frozen_of(root)
+    inside = kept_of(root)
+    if inside and not frozen:  # v0.4: anywhere inside kept results, at any depth and for any design: before anything is written
+        sys.exit(nothing_written(root, inside))
     if frozen and args.design != "v" + frozen:
         ap.error(f"{root} holds the published results of v{frozen}: give --design v{frozen} to ask about them, or another --root")
 
@@ -683,6 +751,17 @@ def main():
     if frozen:
         sys.exit(f"{root} holds the published results of v{frozen}, made by the code of that tag. Nothing is run there. "
                  "Give --root another folder to make the cells of that design with the code as it is now.")
+    for cell_ in (*cells_now, *(pilot_cells(root) if args.pilot else ())):  # also where each cell's folder really leads
+        if (inside := kept_of(cell_[3])):
+            sys.exit(nothing_written(cell_[3], inside))
+    if v4 and not args.smoke and (wrong := v3_not_pinned()):  # v0.4: no production cell before v0.3 is published and pinned
+        sys.exit(wrong)
+    if v3 or v4:
+        # v0.4: a finished cell with a paid check that does not count (it does not replay, say, or was made by other
+        # code) is not set aside and made again by itself. Nothing is started: a person looks at the file first.
+        for request, rule, n, out, done, why in cells_now:
+            if not done and rule in paid and wanted(rule) and os.path.exists(os.path.join(out, "results.json")):
+                sys.exit(run_py.not_made_again(os.path.join(out, "results.json"), why))
     if args.jobs < 1:
         ap.error("--jobs must be at least 1")
     # One launcher per results folder. Its jobs inherit this lock, so it stays held until the last of them has
@@ -774,6 +853,7 @@ def main():
     with open(os.path.join(root, "MATRIX_STATUS.json"), "w") as f:
         json.dump(report, f, indent=2)
     print(json.dumps(report, indent=2), flush=True)
+    lock.close()  # every job has ended, so the folder is free for the next launcher
     sys.exit(0 if not left and not failed else 1)
 
 

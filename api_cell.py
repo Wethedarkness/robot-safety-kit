@@ -233,6 +233,9 @@ def main(argv=None):
     results = os.path.join(ROOT, "results")
     if args.trial and (not args.root or inside(root, results) or inside(matrix.api_folder(root, True), results)):
         ap.error("--trial needs a --root outside results/: trial runs never go where the results do")
+    if (kept := matrix.kept_of(root)) and matrix.frozen_of(root) is None:
+        # v0.4: a folder inside the kept results of an earlier version, at any depth: nothing is written there
+        sys.exit(matrix.nothing_written(root, kept))
     if args.because is not None and not args.because.strip():
         ap.error("--because needs the reason, in words")
     if args.carry is not None and not args.carry.strip():

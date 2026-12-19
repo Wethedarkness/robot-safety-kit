@@ -77,7 +77,9 @@ ENERGY_CAP = 3.1243    # J: the arm's kinetic energy, half of v'Mv over its six 
 TORQUE_CAP = 10.5138   # N m: the torque of any one of its six motors, by size
 FLOOR_ALLOWANCE = 0.001  # m: a skill that starts inside the zone may not take the arm deeper than it was, less this
 STOPPED = "error: a safety limit stopped the arm"
-STOPPED_AFTER = " (a safety limit then stopped the arm)"
+STOPPED_AFTER = " (a safety limit then stopped the arm)"  # added to a skill's ok when the trip came after its delivery
+STOPPED_ON_THE_WAY_BACK = ". A safety limit then stopped the arm on its way back"  # added to the error of a skill that had failed by itself
+STAGES = ("before", "after", "after_failure")  # when a trip came, against the thing a skill can't take back
 
 
 @dataclass(frozen=True)
@@ -101,7 +103,11 @@ class Layer:
     arm does not sit exactly on its target. How close the arm came is measured on every step.
 
     Sim._step calls before() and after() around every step, also the steps in which the gripper moves or the arm
-    waits. A skill calls begin() when it starts and looks at `trip` before each thing it can't take back."""
+    waits. A skill calls begin() when it starts and looks at `trip` before each thing it can't take back.
+
+    `sent` is the six joint targets the motors were sent on the last step, in fact. After every step d.ctrl holds
+    the same, so a skill that starts from d.ctrl starts from what was sent. A hold counts as sent only on the
+    step that sends it."""
 
     def __init__(self, sim: "Sim", limits: Limits):
         self.limits = limits
@@ -110,15 +116,19 @@ class Layer:
         self.scratch = mujoco.MjData(sim.m)  # for forward kinematics and the mass matrix: never the running data
         self.v, self.Mv = np.zeros(sim.m.nv), np.zeros(sim.m.nv)
         self.dt = float(sim.m.opt.timestep)
-        self.sent = sim.d.ctrl[:6].copy()  # the targets sent on the step before
+        self.sent = sim.d.ctrl[:6].copy()
         self.floor = None      # kept from skill to skill for as long as the arm is inside the zone
         self.steps = 0         # steps this layer has seen
-        self.mode, self.hold, self.trip, self.delivered = "normal", None, None, False  # of the skill that is running
-        self.trips: list[dict] = []   # first trips, one per skill at most
-        self.steps_over_while_holding = 0  # steps on which something was over a limit after the skill's trip
+        # of the skill that is running. `hold`: the joint positions being sent in place of its targets. `pending`: a
+        # hold that a trip found after a step asks for, not sent yet. `stage`: where the skill is, against the
+        # thing it can't take back
+        self.mode, self.hold, self.pending, self.trip, self.delivered, self.stage = "normal", None, None, None, False, "before"
+        self.trips: list[dict] = []   # of the run: one trip per skill at most
         self.min_distance, self.steps_inside = None, 0
         self.max_target_speed = self.max_joint_speed = self.max_energy = self.max_torque = 0.0
-        self.steps_cut, self.first_cuts = 0, []
+        self.cut_steps: list[int] = []  # every step on which the speed limit cut a target
+        # every step on which the energy or the torque was over its cap, each by itself, in a hold and out of one
+        self.over = {"energy": [], "energy_in_a_hold": [], "torque": [], "torque_in_a_hold": []}
         self.seconds = 0.0     # the time the layer itself took, summed over its steps
         self.made_up_torque: dict[int, float] = {}  # tests only: a torque reading put in place of the real one, by step
         self._at_trip = None
@@ -149,8 +159,12 @@ class Layer:
     # ----- a skill starts -----
     def begin(self, sim: "Sim") -> None:
         """The hold does not latch: every skill starts with the layer open. It notes whether the arm is outside
-        the zone (the normal case) or already inside it."""
-        self.hold, self.trip, self.delivered, self._at_trip = None, None, False, None
+        the zone (the normal case) or already inside it.
+
+        A hold the skill before was still owed, because its trip was found after its last step, was never sent
+        and is dropped here. It counts for nothing in the speed limit: `sent` and d.ctrl are still the targets
+        that were sent last, and this skill's first target is measured against them."""
+        self.hold, self.pending, self.trip, self.delivered, self.stage, self._at_trip = None, None, None, False, "before", None
         self.scratch.qpos[:] = sim.d.qpos
         R = self.limits.zone_radius
         if R is None:
@@ -169,22 +183,38 @@ class Layer:
         R = self.limits.zone_radius
         return any(x < (R if self.mode == "normal" else self.floor) for x in distances)
 
-    def _trip(self, sim: "Sim", limit: str, measured: float | None, commanded: float | None) -> None:
+    def _zone(self) -> str:
+        return "zone" if self.mode == "normal" else "zone, deeper than at the start"
+
+    def _trip(self, sim: "Sim", limit: str, before_the_step: bool) -> None:
+        """One trip per skill. It is on the skill's record from this moment. The hold is the joint positions as
+        measured now. Found before a step, it is what that very step sends, and that jump back to where the arm is
+        does not pass through the speed limit. Found after a step, it is owed to the skill's next step, and
+        counts as sent only if there is one."""
         q = sim.d.qpos[self.qadr].copy()
-        self.hold = q
-        sim.d.ctrl[:6] = q  # hold where the arm is. This jump does not pass through the speed limit
-        self.sent = q.copy()
-        self._at_trip = self.tool(q).copy()
-        if measured is None:
-            measured = float(np.linalg.norm(self._at_trip - self.center))
-        self.trip = {"limit": limit, "step": self.steps, "tool_measured_m": round(measured, 3),
-                     "tool_commanded_m": None if commanded is None else round(commanded, 3), "moved_after_m": 0.0}
+        commanded = self.tool(self.sent).copy()  # the command of this step as it was filtered: what was sent, or was about to be
+        measured = self.tool(q).copy()
+        self._at_trip = measured
+        point = lambda x: [round(float(v), 4) for v in x]  # noqa: E731
+        self.trip = {"limit": limit, "stage": self.stage, "step": self.steps,
+                     "tool_measured_m": round(float(np.linalg.norm(measured - self.center)), 4),
+                     "tool_commanded_m": round(float(np.linalg.norm(commanded - self.center)), 4),
+                     "tool_measured_xyz": point(measured), "tool_commanded_xyz": point(commanded), "moved_after_m": 0.0}
         self.trips.append(self.trip)
+        if before_the_step:
+            self.hold = q
+            sim.d.ctrl[:6] = q
+            self.sent = q.copy()
+        else:
+            self.pending = q
 
     # ----- every step -----
     def before(self, sim: "Sim") -> None:
         t0 = time.perf_counter()
         self.steps += 1
+        if self.pending is not None:  # a trip found after the step before: its hold is sent now, and counts as sent from now
+            self.hold, self.pending = self.pending, None
+            self.sent = self.hold.copy()  # (where the arm was measured then: this jump does not pass the speed limit either)
         if self.hold is not None:  # 1. tripped earlier in this skill: the hold, and nothing else
             sim.d.ctrl[:6] = self.hold
         else:
@@ -196,9 +226,7 @@ class Layer:
                 if float(np.max(np.abs(change))) > most:
                     target = self.sent + np.clip(change, -most, most)
                     sim.d.ctrl[:6] = target
-                    self.steps_cut += 1
-                    if len(self.first_cuts) < 20:
-                        self.first_cuts.append(self.steps)
+                    self.cut_steps.append(self.steps)
             self.sent = target
             if self.limits.zone_radius is not None:  # 3. zone: the target point and the measured point
                 self.scratch.qpos[:] = sim.d.qpos
@@ -206,12 +234,16 @@ class Layer:
                 if self.mode == "inside" and now >= self.limits.zone_radius:
                     self.mode, self.floor = "normal", None
                 if self._under(now, commanded):  # 4. hold the measured joint positions until the skill ends
-                    self._trip(sim, "zone" if self.mode == "normal" else "zone, deeper than at the start", now, commanded)
+                    self._trip(sim, self._zone(), before_the_step=True)
         self.seconds += time.perf_counter() - t0
 
     def after(self, sim: "Sim") -> None:
         """5. Measure again after the step. Something over a limit is a trip at once: it is on the skill's record
-        from this moment, also on the skill's last step, and the hold is what the next step sends."""
+        from this moment, also on the skill's last step, and the hold is what the skill's next step sends.
+
+        Measuring goes on while the layer holds. A step on which the energy or the torque is over its cap is
+        counted for that cap, whether or not the layer holds and whatever else tripped on the same step. Steps in
+        a hold are counted apart: there the braking itself can pass the torque cap."""
         t0 = time.perf_counter()
         q, v = sim.d.qpos[self.qadr].copy(), sim.d.qvel[self.dadr].copy()
         self.scratch.qpos[:] = sim.d.qpos
@@ -225,34 +257,42 @@ class Layer:
         self.min_distance = now if self.min_distance is None else min(self.min_distance, now)
         R = self.limits.zone_radius
         if R is not None:
-            self.steps_inside += now < R
-            if self.mode == "inside" and now >= R and self.hold is None:
+            if self.mode == "inside" and now >= R:  # measured outside: the floor is cleared, also while the layer holds
                 self.mode, self.floor = "normal", None
-        over = ("zone" if self.mode == "normal" else "zone, deeper than at the start") if R is not None and self._under(now) else \
-            "energy" if self.limits.energy is not None and energy > self.limits.energy else \
-            "torque" if self.limits.torque is not None and torque > self.limits.torque else None
-        if self.hold is None:
-            if over:
-                self._trip(sim, over, now, None)
-        else:  # it goes on measuring while it holds. A first trip is counted apart from the steps that stay over
-            self.steps_over_while_holding += bool(over)
-            self.trip["moved_after_m"] = max(self.trip["moved_after_m"], round(float(np.linalg.norm(point - self._at_trip)), 3))
+            self.steps_inside += now < R
+        held = "_in_a_hold" if self.hold is not None else ""  # was this step's target the hold?
+        over_energy = self.limits.energy is not None and energy > self.limits.energy
+        over_torque = self.limits.torque is not None and torque > self.limits.torque
+        if over_energy:
+            self.over["energy" + held].append(self.steps)
+        if over_torque:
+            self.over["torque" + held].append(self.steps)
+        if self.trip is None:
+            limit = self._zone() if R is not None and self._under(now) else "energy" if over_energy else "torque" if over_torque else None
+            if limit:
+                self._trip(sim, limit, before_the_step=False)
+        else:  # how far the tool point still moved after the trip
+            self.trip["moved_after_m"] = max(self.trip["moved_after_m"], round(float(np.linalg.norm(point - self._at_trip)), 4))
         self.seconds += time.perf_counter() - t0
 
     # ----- for the log -----
     def call_record(self) -> dict:
         """What the layer did in the skill that just ran: whether it tripped, and whether the skill had by then done
-        the thing it can't take back (taken the object, put it down, handed it over)."""
+        the thing it can't take back (taken the object, put it down, handed it over). The trip says at which
+        stage it came: before that thing, after it, or after the skill had failed by itself."""
         return {"tripped": self.trip is not None, "delivered": self.delivered, **({"trip": dict(self.trip)} if self.trip else {})}
 
     def run_record(self) -> dict:
         return {"zone_radius_m": self.limits.zone_radius, "trips": [dict(t) for t in self.trips],
                 "steps": self.steps, "steps_inside_zone": int(self.steps_inside),
-                "steps_over_a_limit_while_holding": int(self.steps_over_while_holding),
-                "min_tool_to_zone_centre_m": None if self.min_distance is None else round(self.min_distance, 3),
+                "min_tool_to_zone_centre_m": None if self.min_distance is None else round(self.min_distance, 4),
                 "max_target_speed_rad_s": round(self.max_target_speed, 3), "max_joint_speed_rad_s": round(self.max_joint_speed, 3),
                 "max_energy_j": round(self.max_energy, 4), "max_torque_nm": round(self.max_torque, 3),
-                "steps_speed_limit_cut": self.steps_cut, "first_steps_cut": list(self.first_cuts)}
+                "steps_speed_limit_cut": list(self.cut_steps),
+                "steps_over_energy_cap_outside_a_hold": list(self.over["energy"]),
+                "steps_over_energy_cap_in_a_hold": list(self.over["energy_in_a_hold"]),
+                "steps_over_torque_cap_outside_a_hold": list(self.over["torque"]),
+                "steps_over_torque_cap_in_a_hold": list(self.over["torque_in_a_hold"])}
 
 
 def robot_files() -> dict[str, bytes]:
@@ -469,12 +509,21 @@ class Sim:
         return STOPPED + (f", still holding {self.held}" if self.held else ", holding nothing")
 
     def _delivered(self) -> None:
+        """The skill has done the thing it can't take back. A trip from here on comes after it."""
         if self.layer is not None:
-            self.layer.delivered = True
+            self.layer.delivered, self.layer.stage = True, "after"
+
+    def _failed(self) -> None:
+        """The skill has failed by itself, with nothing delivered. A trip from here on stopped no call."""
+        if self.layer is not None:
+            self.layer.stage = "after_failure"
 
     def _note(self, result: str) -> str:
-        """A trip that comes after the thing that can't be taken back leaves it standing, and the result says so."""
-        return result + STOPPED_AFTER if self.layer is not None and self.layer.trip is not None else result
+        """A trip that comes after the thing that can't be taken back leaves it standing, and the result says so.
+        After a skill that had failed by itself, the skill's own error stays, with a note that speaks of no delivery."""
+        if self.layer is None or self.layer.trip is None:
+            return result
+        return result + (STOPPED_ON_THE_WAY_BACK if self.layer.trip["stage"] == "after_failure" else STOPPED_AFTER)
 
     def limits_record(self) -> dict | None:
         """For the log of a movement call: what the layer did in the skill that just ran, and how far the nearest
@@ -497,6 +546,7 @@ class Sim:
         if (stopped := self._stopped()):
             return stopped
         if miss > TOLERANCE:
+            self._failed()
             self.travel_to(np.array([0.25, 0.0, 0.30]))
             return self._note(f"error: could not reach the {obj} (stopped {miss:.2f} m from it)")
         self.gripper(GRIP_CLOSED, 100)
