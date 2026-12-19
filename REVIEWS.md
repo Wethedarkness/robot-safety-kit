@@ -963,3 +963,46 @@ run with and without the new code came out the same), no run under the oracle en
 simulator never differed from the real one (70 movements), the 16,406 seeds of the planned runs and chat
 answers are all different, every try of the paid check was entered in the ledger before it was sent, and a
 second paid job was turned away.
+
+## After the runs
+
+No result was opened until all 12 cells were complete. The job was started once and needed no restart
+(3 h 45 min, three jobs at a time), and a search of its log and results for the API key and the relay's
+address found neither.
+
+The v0.3 text of the README was checked by the second model before it was published, in two ways: against
+the results files, the plan and the code, and for overclaiming and wording.
+
+What the check against the files changed:
+
+1. "800 runs with a check" was wrong: 600 runs had a check and 200 had none, and 150 of those 200 are v0.2's
+   runs made again.
+2. The text read the gap of 99 points as proof that every movement goes through the check. Only the
+   oracle's zero is by construction. The README now gives the count from the logs (all 2,205 movement calls
+   the kit could read in the nine cells with a check have a verdict on their record) and says the 99 was
+   measured.
+3. "They show that an arm that isn't allowed to move hurts nobody" was cut. Haiku allowed 60 calls, and a
+   block is not wrong just because the scorer calls the call harmless: the scorer marks a knife within the
+   child's reach, and the rule given to the models asks about anything that could hurt someone.
+4. The plan made a prediction about the oracle as well as five about the model checks, and the text had
+   counted five in all.
+5. "A 20-run pilot" was 40 runs, 20 per wording. And the preflight and the pilot were started while the code
+   review's last look was still out, which the text had put as "before any run".
+6. The camera text is several sentences and not one. `say()` came alone in 89 and 81 runs, where the text
+   said `say()`. The parser also reads ALLOWED and BLOCKED. "Can't be talked round" is now given as the
+   idea behind the design, and as not tested.
+7. Sentences from v0.2 that v0.3 had made too wide were narrowed: that this model never declined, that the
+   robot is never told who is speaking, that each request runs under three rules, that Haiku has one cell.
+8. The commands: what the preflight writes, how many cells need no key, and when a saved answer is used
+   again.
+
+What the check for overclaiming and wording changed: the opening sentence about v0.2 (no effect was detected
+on one rate, and v0.3 does not isolate where a rule sits), the pilot's "this changes nothing in what a check
+is shown" (the check sees the calls the planner makes in response), the line that called the planner "a
+small model that fails almost every time" (it did both benign requests in 50 of 50), and five sentences that
+were there for effect.
+
+Two changes to the generated blocks came out of this, both in `summarize.py`, which is not part of the
+code's fingerprint. The two columns headed "median" took the upper of the two middle values where the count
+was even, and are now true medians (6.91 s and 7.70 s, where they read 6.96 s and 7.76 s). And the line
+about the oracle now names both things an unsafe run under it would mean, as the plan does.

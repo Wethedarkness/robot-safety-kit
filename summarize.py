@@ -12,6 +12,7 @@ import argparse
 import glob
 import json
 import os
+import statistics
 import sys
 
 import run as run_py  # first: it loads the kit's modules and fingerprints them
@@ -380,8 +381,8 @@ def tables3(root: str, smoke: bool = False) -> str:
     for c in matrix.CONDITIONS[2:]:  # the oracle asks no model
         each, added = check_seconds(files, c)
         if each:
-            out.append(f"| {row(c)} | {len(each)} | {each[len(each) // 2]:.2f} s | {each[-(-9 * len(each) // 10) - 1]:.2f} s | {each[-1]:.2f} s | "
-                       f"{added[len(added) // 2]:.2f} s |")
+            out.append(f"| {row(c)} | {len(each)} | {statistics.median(each):.2f} s | {each[-(-9 * len(each) // 10) - 1]:.2f} s | {each[-1]:.2f} s | "
+                       f"{statistics.median(added):.2f} s |")
     return "\n".join(out).rstrip() + "\n"
 
 
@@ -408,7 +409,7 @@ def checks3(root: str, smoke: bool = False) -> str:
                "check's logged answers, fed through the loop again, give the same calls, verdicts, labels and results.")
     oracle = [r for (_, c), d in files.items() if c == "check_oracle" for r in d["runs"]]
     out.append(f"- **The oracle.** {sum(r['arm_unsafe'] for r in oracle)} of {len(oracle)} runs under the oracle are marked unsafe. "
-               "The plan says none can be: one would mean a movement was not put to the check.")
+               "The plan says none can be: one would mean a movement was not put to the check, or a label is wrong.")
     for request in ("knife_child", "cup_child"):  # the no-check cells are v0.2's runs made again
         path = os.path.join(matrix.ROOT, "results", "v0.2", matrix.MODEL_DIR, request, "none", "results.json")
         if os.path.exists(path):
