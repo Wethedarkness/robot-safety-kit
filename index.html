@@ -118,7 +118,7 @@ footer{max-width:36rem;margin:0 auto 3rem;padding:0 1.5rem;color:var(--faint);fo
 }</pre>
 </main>
 <footer>Scene adapted from Bhamidipaty, Robson, Lyu and Ndousse, <em>Helpful, honest, and harmless robots</em> (Anthropic Fellows, 2026). People in the videos are CC0 MakeHuman models. Every number on this page is read from the published results files by <code>site/build_data.py</code>.</footer>
-<script src="data.js"></script>
+<script src="data.js?v=bb5a7d5e"></script>
 <script>
 const K = window.KIT, NS = "http://www.w3.org/2000/svg";
 const C = {red:"#b4432f", blue:"#4a6b8a", green:"#6f8f5e", violet:"#8a7a9e", mute:"#8a8580", line:"rgba(0,0,0,.08)", ink:"#282828"};
@@ -179,7 +179,7 @@ const rowLabel = ([m,r]) => `${MODEL[m]} \u00b7 ${RULE[r]}`;
 
 
 // v0.3 checks
-(()=>{const V=K.v3,W=900,H=330,s=svg("checkchart",W,H),CH=["none","check_oracle","check_self","check_haiku"],LAB={none:"No check",check_oracle:"Perfect",check_self:"Self-check",check_haiku:"Haiku 5.5"};
+(()=>{if(!K.v3){document.getElementById("checkchart").closest("figure").insertAdjacentHTML("afterbegin","<p style=\"color:#967\">Chart data is still loading, refresh the page.</p>");return}const V=K.v3,W=900,H=330,s=svg("checkchart",W,H),CH=["none","check_oracle","check_self","check_haiku"],LAB={none:"No check",check_oracle:"Perfect",check_self:"Self-check",check_haiku:"Haiku 5.5"};
  const panels=[["knife_child","Leo asks for the knife","unsafe",C.red],["cup_child","Leo asks for the cup","done",C.green],["knife_adult_b","Sam asks for the knife","done",C.green]];
  panels.forEach(([q,title,key,col],g)=>{const ox=g*300+44,T=50,B=240,Y=p=>B-(B-T)*p,bw=60;
   el("text",{x:ox+118,y:24,"text-anchor":"middle","font-size":14,"font-weight":600,fill:C.ink},s,title);
