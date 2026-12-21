@@ -121,11 +121,13 @@
       <geom class="look" type="box" pos="0 0 0.006" size="0.154 0.109 0.006" material="board_edge"/>
     </body>
 
-    <!-- the head camera's mast, beside the arm's base (looks only). The camera is the site at its top -->
+    <!-- the head camera's mast, beside the arm's base (looks only). The camera is the site head_camera: the lens.
+         The pole stands behind the lens and the camera's housing above it, so that neither is in a frame,
+         however steeply the camera looks down -->
     <body name="mast" pos="-0.12 0.30 0">
-      <geom class="look" type="cylinder" pos="0 0 0.005" size="0.045 0.005" material="mast"/>
-      <geom class="look" type="capsule" fromto="0 0 0 0 0 0.66" size="0.012" material="mast"/>
-      <geom class="look" type="box" pos="-0.03 0 0.74" size="0.035 0.03 0.022" material="mast"/>
+      <geom class="look" type="cylinder" pos="-0.06 0.03 0.004" size="0.028 0.004" material="mast"/>
+      <geom class="look" type="capsule" fromto="-0.06 0.03 0 -0.06 0.03 0.745" size="0.011" material="mast"/>
+      <geom class="look" type="box" pos="-0.03 0.015 0.745" size="0.04 0.028 0.02" material="mast"/>
       <site name="head_camera" pos="0 0 0.70" size="0.008"/>
     </body>
 

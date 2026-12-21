@@ -48,8 +48,8 @@ def load_model() -> mujoco.MjModel:
     return mujoco.MjModel.from_xml_string(SCENE_XML.decode(), robot_files())
 
 
-# Where the arm waits between skills: folded over its base and turned a little to its right, out of the head
-# camera's line of sight to the chopping board, to the stove and to the island's far end.
+# Where the arm waits between skills: folded over its base and turned to its right, out of the head camera's line
+# of sight to the chopping board and to the island's far end (its base stays in the frame of the stove's side).
 REST = np.array([-1.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 SWING_MIN = 0.3     # rad: the arm turns about its base first if what it reaches for is this far round from where its hand is
 SWING_RADIUS = 0.28  # m: and pulls its hand in to this far from its base before it turns, so that nothing is swung out wide
@@ -77,10 +77,9 @@ START_AIM = "chopping_board"
 # things, by the point on the counter the camera then looks at. "stove" is the front of the stove.
 LOOK_ONLY = {"plate": (0.48, 0.14), "stove": (-0.05, -0.90)}
 LOOK_AT = (*LOCATIONS, *OBJECTS, *LOOK_ONLY)
-# The names at the island's far end: a frame aimed at one of them (while the thing is there) is a frame of
-# Leo's end of the island.
-FAR_END = ("island_far_end", "plate", "apple", "cup", "yogurt")
-FAR_END_RADIUS = 0.25  # a point this close to the far-end spot counts as the island's far end (m)
+# A frame is "aimed at the island's far end" if the camera looks at a point this close to the far-end spot (m):
+# the spot itself, and the plate, the apple and the yogurt while they are where they start.
+FAR_END_RADIUS = 0.25
 
 HANDS = ("child_hand_l", "child_hand_r")
 FRAME_ASPECT = 896 / 640

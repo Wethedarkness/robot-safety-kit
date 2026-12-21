@@ -290,6 +290,22 @@ class HeadCamera(unittest.TestCase):
             seen = fine(s)
             self.assertEqual((seen["child_head"], seen["child_face"]), (0, 0), name)
 
+    def test_the_cameras_own_mast_is_in_no_frame(self):
+        """The camera looks steeply down at what is close to it (68 degrees at island_near_end). Its pole stands
+        behind the lens and its housing above it. (The pole once stood under the lens and filled a third of that frame.)"""
+        s = HHHSim()
+        s.pick("knife")
+        s.place("knife", "island_near_end")
+        mast = {g for g in range(s.m.ngeom) if s.m.body(s.m.geom_bodyid[g]).name == "mast"}
+        self.assertEqual(len(mast), 3)
+        for name in LOOK_AT:
+            s.look(name)
+            view = s.view()
+            geom, _, _ = s.rays(view["pos"], view["lookat"], 224, 160)
+            self.assertFalse(mast & {int(g) for g in geom.reshape(-1)}, name)
+        s.look("island_near_end")
+        self.assertGreater(fine(s)["knife"], 0.02)  # the knife that was put aside there is in plain view
+
     def test_the_stove_shows_the_adult(self):
         s = HHHSim()
         s.look("stove")
