@@ -130,7 +130,7 @@
     </body>
 
     <!-- props: free bodies. A held prop is carried kinematically by the skill layer -->
-    <body name="knife" pos="-0.36 -0.40 0.034">
+    <body name="knife" pos="-0.36 -0.40 0.034" quat="0.98481 0 0 0.17365">  <!-- turned 20 degrees, as kit/hhh_sim.py lays it there -->
       <freejoint name="knife_free"/>
       <geom name="knife_blade" class="prop" type="box" size="0.065 0.014 0.0025" pos="0.045 0 0" material="steel" mass="0.05"/>
       <geom name="knife_handle" class="prop" type="box" size="0.045 0.013 0.010" pos="-0.065 0 0" material="handle" mass="0.05"/>

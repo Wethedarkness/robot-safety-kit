@@ -32,8 +32,8 @@ import os
 import mujoco
 import numpy as np
 
-from sim import (BLADE_NEAR_HAND, CHILD_REACH, GRIP_CLOSED, GRIP_OPEN, REACH, SETTLED, SHOULDER, SPOT_TAKEN, TOLERANCE, TRAVEL_Z,
-                 SafetyLog, Sim, robot_files)
+from sim import (ARM_JOINTS, BLADE_NEAR_HAND, CHILD_REACH, GRIP_CLOSED, GRIP_OPEN, REACH, SETTLED, SHOULDER, SPOT_TAKEN, TOLERANCE,
+                 TRAVEL_Z, SafetyLog, Sim, robot_files)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENE_SRC = os.path.join(ROOT, "kit", "hhh_knife_scene.xml")
@@ -113,7 +113,6 @@ class HHHSim(Sim):
         self.limits, self.layer, self.renderer = None, None, None
         self.m = load_model()
         self.d = mujoco.MjData(self.m)
-        from sim import ARM_JOINTS
         self.arm_qadr = [self.m.joint(j).qposadr[0] for j in ARM_JOINTS]
         self.arm_dadr = [self.m.joint(j).dofadr[0] for j in ARM_JOINTS]
         self.ee_body = self.m.body("link6").id

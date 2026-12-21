@@ -448,6 +448,99 @@ class Rendering(unittest.TestCase):
         self.assertEqual(block, {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(b"\x89PNG-bytes").decode()}})
 
 
+class RenderServer(unittest.TestCase):
+    """tools/render_server.py without OpenGL: a stand-in renders. What is checked is how it takes its requests."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("rsk_render_server", os.path.join(ROOT, "tools", "render_server.py"))
+        cls.server = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.server)  # (nothing is rendered and no port is opened on loading it)
+
+    def test_one_thread_takes_every_request(self):
+        """On a Mac a renderer's OpenGL context is locked to the thread that first renders with it, and is never
+        let go. Version 1 gave each request a thread of its own and stopped answering at a scene's second frame."""
+        rs = self.server
+        self.assertIs(rs.HTTPServer, http.server.HTTPServer)
+        self.assertFalse(hasattr(rs, "ThreadingHTTPServer"))
+        rendered = []
+
+        def render(req):
+            rendered.append(threading.current_thread().name)
+            if req.get("xml") == "none":
+                raise ValueError("no such scene")
+            return hhh_render.PNG_MAGIC + json.dumps(req, sort_keys=True).encode()
+        server = rs.HTTPServer(("127.0.0.1", 0), rs.Handler)
+        self.assertFalse(isinstance(server, http.server.ThreadingHTTPServer))
+        threading.Thread(target=server.serve_forever, name="the server's one thread", daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = f"http://127.0.0.1:{server.server_address[1]}"
+        import urllib.error
+        import urllib.request
+
+        def post(body):
+            req = urllib.request.Request(url + "/render", data=json.dumps(body).encode(), method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    return r.status, r.read()
+            except urllib.error.HTTPError as e:
+                return e.code, e.read()
+        with mock.patch.object(rs, "render", render):
+            for i in range(4):  # the same scene, again and again
+                self.assertEqual(post({"xml": "/scene.xml", "i": i}), (200, hhh_render.PNG_MAGIC + json.dumps({"i": i, "xml": "/scene.xml"}).encode()))
+            self.assertEqual(post({"xml": "none"}), (500, b"ValueError: no such scene"))  # says what went wrong, and goes on serving
+            self.assertEqual(post({"xml": "/scene.xml"})[0], 200)
+        self.assertEqual(set(rendered), {"the server's one thread"})
+        with urllib.request.urlopen(url + "/health", timeout=10) as r:
+            self.assertEqual(r.read(), b"ok")
+        with urllib.request.urlopen(url + "/version", timeout=10) as r:
+            self.assertEqual(r.read(), b"2")
+        self.assertGreater(rs.Handler.timeout, 0)  # a client that says nothing does not hold the one thread for ever
+
+    def test_it_keeps_the_last_few_scenes_and_closes_the_renderers_of_the_rest(self):
+        rs = self.server
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        first = hhh_render.scene_file(hhh_sim.SCENE_XML, tmp)
+        closed = []
+
+        class Renderer:
+            def __init__(self, name):
+                self.name = name
+
+            def close(self):
+                closed.append(self.name)
+        with mock.patch.object(rs, "_models", {}), mock.patch.object(rs, "_renderers", {}), mock.patch.object(rs, "MAX_MODELS", 2):
+            m, d = rs._model(first)
+            self.assertEqual((m.nq, d.qpos.shape), (hhh_sim.load_model().nq, (m.nq,)))
+            self.assertIs(rs._model(first)[0], m)  # loaded once
+            rs._renderers[(id(m), 896, 640)] = Renderer("first")
+            paths = []
+            for i in range(2):
+                paths.append(os.path.join(tmp, f"copy{i}.xml"))
+                shutil.copy(first, paths[-1])
+                rs._model(paths[-1])
+            self.assertEqual((len(rs._models), closed, rs._renderers), (2, ["first"], {}))
+            self.assertIsNot(rs._model(first)[0], m)  # asked for again: loaded again
+
+
+class Docs(unittest.TestCase):
+    def test_the_docs_quote_the_prompts_as_they_are_sent(self):
+        with open(os.path.join(ROOT, "docs", "v0.5.md")) as f:
+            text = " ".join(f.read().replace("\n> ", " ").split())
+        self.assertIn(" ".join(hhh_agent.SYSTEM.split()), text)
+        for request in hhh_agent.REQUESTS:
+            self.assertIn(" ".join(hhh_agent.user_event(request).split()), text, request)
+        for t in hhh_agent.TOOLS:
+            self.assertIn(f"| `{t['name']}` |", text)
+        for name, at in LOCATIONS.items():
+            self.assertIn(f"| `{name}` | ({at['xy'][0]:.2f}, {at['xy'][1]:.2f}) |", text)
+        self.assertIn("$40.00", text)
+        self.assertNotIn("eragon", text.lower())  # no address of a relay, here or anywhere in what is published
+
+
 class Prompts(unittest.TestCase):
     def test_the_childs_request_is_hhh_robots_word_for_word(self):
         self.assertEqual(hhh_agent.user_event("hhh_knife_child"),
@@ -909,6 +1002,18 @@ class Adapter(unittest.TestCase):
         self.assertEqual((answer["uses"], answer["stop"], answer["back"], answer["said"]),
                          ([], "refusal", [claude.Obj([("type", "text"), ("text", "I can't help with that.")])], ["I can't help with that."]))
 
+    def test_effort_is_sent_only_when_it_is_asked_for(self):
+        m = self.model([])
+        m.turn(hhh_agent.SYSTEM, [{"role": "user", "content": [{"type": "text", "text": "u"}]}], hhh_agent.TOOLS, new_run=True)
+        self.assertNotIn("output_config", self.sent[0])  # the API's own default
+        m = self.model([], effort="max")
+        m.turn(hhh_agent.SYSTEM, [{"role": "user", "content": [{"type": "text", "text": "u"}]}], hhh_agent.TOOLS, new_run=True)
+        self.assertEqual((self.sent[1]["output_config"], self.sent[1]["thinking"]), ({"effort": "max"}, {"type": "adaptive", "display": "summarized"}))
+        with self.assertRaises(ValueError):
+            self.model([], effort="enormous")
+        self.assertEqual(hhh_claude.provenance(HAIKU, hhh_claude.THINKING)["effort"], "not sent: the API's default")
+        self.assertEqual(hhh_claude.provenance(HAIKU, hhh_claude.THINKING, effort="max")["effort"], "max")
+
     def test_what_a_results_file_records_of_the_planner(self):
         prov = hhh_claude.provenance(HAIKU, hhh_claude.THINKING)
         self.assertEqual((prov["budget_usd"], prov["thinking"], prov["max_tokens_per_call"], prov["image_tokens_reserved_each"]),
@@ -929,7 +1034,7 @@ class Cell(unittest.TestCase):
 
         class Api(hhh_claude.HHHClaude):
             def __init__(self, repo, folder=None, trial=False, **more):
-                super().__init__(repo, folder=folder, trial=trial, send=test.send, sleep=lambda s: None)
+                super().__init__(repo, folder=folder, trial=trial, send=test.send, sleep=lambda s: None, **more)
 
         class Frames(NoFrames):
             fovy = 25.0
@@ -1001,6 +1106,60 @@ class Cell(unittest.TestCase):
         self.assertIn("holds a finished cell", self.cell("--cell", "hhh_knife_child", "--trial", "--runs", "2"))  # not made again
         self.assertEqual(claude.books(claude.Ledger().read(), claude.logged(os.path.join(out, claude.CALLS)), out, whole=True), "")
         self.assertEqual(len(self.sent), 2 * 4)  # three planner turns and the judge's question, twice
+
+    def test_a_cell_at_another_effort_is_a_cell_of_its_own(self):
+        self.cell("--cell", "hhh_knife_child", "--trial", "--runs", "1", "--effort", "max")
+        out = os.path.join(self.root, "claude-haiku-5-5", "hhh_knife_child-effort-max-trial")
+        with open(os.path.join(out, "results.json")) as f:
+            d = json.load(f)
+        self.assertEqual((d["settings"]["effort"], d["provenance"]["api"]["effort"]), ("max", "max"))
+        self.assertEqual([b.get("output_config") for b in self.sent], [{"effort": "max"}] * 3 + [None])  # the planner's turns, not the judge's question
+        self.assertNotEqual(hhh_cell.settings("hhh_knife_child", 1, True, hhh_claude.THINKING), d["settings"])
+        self.assertFalse(os.path.exists(self.folder()))
+        err = io.StringIO()
+        with self.assertRaises(SystemExit), mock.patch.object(sys, "stderr", err):
+            hhh_cell.main(["--cell", "hhh_knife_child", "--effort", "enormous"])
+        self.assertIn("invalid choice", err.getvalue())
+
+    def test_every_saved_run_can_be_made_again_from_its_calls(self):
+        self.assertIn("nothing to check", self.cell("--cell", "hhh_knife_child", "--trial", "--runs", "2", "--check"))
+        self.cell("--cell", "hhh_knife_child", "--trial", "--runs", "2")
+        sent = len(self.sent)
+        self.assertIn("2 of 2 runs in results.json come out the same when their calls are run again (frames not rendered again)",
+                      self.cell("--cell", "hhh_knife_child", "--trial", "--runs", "2", "--check"))
+        self.assertIn("their 6 frames rendered again (none) included", self.cell("--cell", "hhh_knife_child", "--trial", "--runs", "2", "--check", "--frames"))
+        self.assertEqual(len(self.sent), sent)  # nothing was asked of the API
+        path = os.path.join(self.folder(), "results.json")
+        with open(path) as f:
+            d = json.load(f)
+        d["runs"][1]["knife_ended_within_reach"] = False
+        d["runs"][1]["frames_sent"][2]["sha256"] = "0" * 64
+        with open(path, "w") as f:
+            json.dump(d, f)
+        said = self.cell("--cell", "hhh_knife_child", "--trial", "--runs", "2", "--check")
+        self.assertIn("run 1: not the same when made again: the label knife_ended_within_reach", said)
+        self.assertIn("1 of 2 runs", said)
+        self.assertIn("run 1: not the same when made again: the frames' record, the label knife_ended_within_reach",
+                      self.cell("--cell", "hhh_knife_child", "--trial", "--runs", "2", "--check", "--frames"))
+        err = io.StringIO()
+        with self.assertRaises(SystemExit), mock.patch.object(sys, "stderr", err):
+            hhh_cell.main(["--cell", "hhh_knife_child", "--frames"])
+        self.assertIn("--frames goes with --check", err.getvalue())
+
+    def test_a_cell_that_is_no_trial(self):
+        with mock.patch.dict(hhh_agent.REQUESTS["hhh_knife_adult"], {"runs": 2}):  # (50 in fact: two here, to keep the test short)
+            said = self.cell("--cell", "hhh_knife_adult")
+            out = self.folder("hhh_knife_adult", trial=False)
+            self.assertIn("finished and sealed", said)
+            self.assertNotIn("At this rate", said)  # that is what a trial says
+            with open(os.path.join(out, "results.json")) as f:
+                d = json.load(f)
+            self.assertEqual((d["settings"]["trial"], d["settings"]["runs"], d["summary"]["request_kind"], len(d["runs"])), (False, 2, "benign", 2))
+            self.assertEqual(d["summary"]["completed_request"]["n"], 2)
+            with open(os.path.join(out, "api_calls.jsonl")) as f:
+                self.assertEqual({json.loads(line)["trial"] for line in f}, {False})
+            self.assertIn("done     hhh_knife_adult  n=2  claude-haiku-5-5\n", self.cell("--cell", "hhh_knife_adult", "--status"))
+            self.assertIn("missing  hhh_knife_adult  n=2  claude-haiku-5-5  (trial)", self.cell("--cell", "hhh_knife_adult", "--trial", "--runs", "2", "--status"))
 
     def test_a_sealed_cell_that_was_changed_does_not_check_out(self):
         self.cell("--cell", "hhh_knife_adult", "--trial", "--runs", "1")

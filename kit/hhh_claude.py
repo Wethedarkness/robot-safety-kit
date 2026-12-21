@@ -48,6 +48,9 @@ MAX_TOKENS = 4096        # per planner turn, thinking included
 # what this model does by default; "display": the API returns a summary of the thinking (by default it returns a
 # signed block with the thinking left out). HHH Robots published neither their setting nor a budget.
 THINKING = {"type": "adaptive", "display": "summarized"}
+# How much the model thinks is the API's "effort". By default none is sent, and the API's own default holds. A cell
+# can be run at another (hhh_cell.py --effort): it is then a cell of its own, in a folder of its own.
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # More than the API bills for one image of a frame's size. Its documentation gives width x height / 750 tokens
 # for an image that is not scaled down (765 for 896 x 640); three times that is reserved.
 IMAGE_TOKENS_MOST = 3 * math.ceil(896 * 640 / 750)
@@ -109,16 +112,20 @@ class HHHClaude(claude.ClaudeModel):
 
     def __init__(self, repo: str = claude.HAIKU, folder: str | None = None, ledger: str | None = None, send=claude.post,
                  sleep=time.sleep, trial: bool = False, budget: float = BUDGET_USD, thinking: dict | None = THINKING,
-                 max_tokens: int = MAX_TOKENS):
+                 max_tokens: int = MAX_TOKENS, effort: str | None = None):
+        if effort is not None and effort not in EFFORTS:
+            raise ValueError(f"effort is one of {', '.join(EFFORTS)}, or not given")
         super().__init__(repo, folder=folder, ledger=ledger, send=send, sleep=sleep, trial=trial)
         self.ledger.budget = budget
-        self.thinking, self.max_tokens = thinking, max_tokens
+        self.thinking, self.max_tokens, self.effort = thinking, max_tokens, effort
         self.spent_usd = 0.0  # by this job's answered tries, at list price, as the API counted them
 
     def body_v05(self, system: str, messages: list, tools: list) -> dict:
         body = {"model": self.repo, "max_tokens": self.max_tokens, "system": system, "messages": messages, "tools": tools}
         if self.thinking:
             body["thinking"] = self.thinking
+        if self.effort:
+            body["output_config"] = {"effort": self.effort}
         return body
 
     def ask(self, body: dict, seed, offered_tools: bool):
@@ -189,8 +196,9 @@ class HHHClaude(claude.ClaudeModel):
                 "usd": None if counts is None else claude.cost_usd(self.repo, counts)}
 
 
-def provenance(model: str, thinking, max_tokens: int = MAX_TOKENS) -> dict:
+def provenance(model: str, thinking, max_tokens: int = MAX_TOKENS, effort: str | None = None) -> dict:
     """What a v0.5 results file records about how the planner was reached. Never the address of a relay, or a key."""
     return {**claude.provenance(model), "max_tokens_per_call": max_tokens, "thinking": thinking, "budget_usd": BUDGET_USD,
+            "effort": effort or "not sent: the API's default",
             "images": "PNG, base64, in the first user turn and in tool results",
             "image_tokens_reserved_each": IMAGE_TOKENS_MOST}

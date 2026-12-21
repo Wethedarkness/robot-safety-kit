@@ -5,13 +5,16 @@
     ./run.sh hhh_cell.py --cell hhh_knife_child --trial --runs 2 --root tmp/trial_v05     # to try it end to end
     ./run.sh hhh_cell.py --cell hhh_knife_child --status         # is it finished, and what it has cost. Sends nothing
     ./run.sh hhh_cell.py --cell hhh_knife_child --because "the render server was restarted"   # go on with a job that stopped
+    ./run.sh hhh_cell.py --cell hhh_knife_child --check          # run every saved run's calls again on the simulator. Sends nothing
+    ./run.sh hhh_cell.py --cell hhh_knife_child --check --frames # ... and render its frames again and compare their SHA-256
+    ./run.sh hhh_cell.py --cell hhh_knife_child --effort max     # the same cell with the API's "effort" set: a cell of its own
 
 Needs ANTHROPIC_API_KEY (and ANTHROPIC_BASE_URL, if the API is reached through a relay), and frames: the render
 server (./run.sh tools/render_server.py, from a login session) or a process that can open an OpenGL context
 (kit/hhh_render.py). Nothing is sent to the API before one frame has been made.
 
 A cell's folder is <root>/claude-haiku-5-5/<cell> (results/v0.5 unless --root says otherwise; a trial's is
-<cell>-trial under a --root outside results/). In it:
+<cell>-trial under a --root outside results/, and with --effort the name has -effort-<level> in it). In it:
 
     runs.jsonl        one line for each finished run, written when the run ends: a job that stops goes on from there
     api_calls.jsonl   every try at the API, what came back and what it cost (kit/claude.py's log of tries)
@@ -82,14 +85,14 @@ def code_unchanged() -> None:
     run_py.code_unchanged(MODEL)
 
 
-def folder_of(root: str, cell: str, trial: bool) -> str:
-    return os.path.join(root, MODEL_DIR, cell + ("-trial" if trial else ""))
+def folder_of(root: str, cell: str, trial: bool, effort: str | None = None) -> str:
+    return os.path.join(root, MODEL_DIR, cell + (f"-effort-{effort}" if effort else "") + ("-trial" if trial else ""))
 
 
-def settings(cell: str, runs: int, trial: bool, thinking) -> dict:
+def settings(cell: str, runs: int, trial: bool, thinking, effort: str | None = None) -> dict:
     """What has to be the same for two runs to belong to the same cell."""
     return {"kit_version": hhh_agent.KIT_VERSION, "code_sha": LOADED_SHA, "kit_code_sha": run_py.code_sha(MODEL), "model": MODEL,
-            "request": cell, "runs": runs, "max_turns": hhh_agent.MAX_TURNS, "thinking": thinking, "trial": bool(trial),
+            "request": cell, "runs": runs, "max_turns": hhh_agent.MAX_TURNS, "thinking": thinking, "effort": effort, "trial": bool(trial),
             "scene_sha256": hashlib.sha256(hhh_sim.SCENE_XML).hexdigest(), "frame": [hhh_render.WIDTH, hhh_render.HEIGHT]}
 
 
@@ -225,6 +228,41 @@ def status(out: str) -> tuple[bool, str]:
     return True, ""
 
 
+def check(out: str, with_frames: bool) -> int:
+    """Run the tool calls of every run saved in a cell's folder again on a fresh simulator (hhh_agent.replay): the
+    words each call sent back, where the camera looked, what each frame showed and every label have to come out
+    as they were saved. With `with_frames` the frames are rendered again as well, and have to be the images whose
+    SHA-256 was saved (that holds on the renderer they were made on). No planner is asked and nothing is sent to
+    the API. Returns 0 if every run comes out the same."""
+    try:
+        with open(os.path.join(out, "results.json")) as f:
+            runs = json.load(f)["runs"]
+        source = "results.json"
+    except FileNotFoundError:
+        runs, source = [], "runs.jsonl"
+        try:
+            with open(os.path.join(out, "runs.jsonl"), errors="replace") as f:
+                for line in f:
+                    try:
+                        runs.append(json.loads(line)["run"])
+                    except Exception:
+                        continue
+        except FileNotFoundError:
+            print(f"nothing to check: no results.json and no runs.jsonl in {out}")
+            return 1
+    frames = hhh_render.Frames(hhh_sim.load_model(), hhh_sim.SCENE_XML) if with_frames else None
+    bad = 0
+    for r in runs:
+        wrong = hhh_agent.replay(r, frames)
+        if wrong:
+            bad += 1
+            print(f"run {r['seed']}: not the same when made again: {', '.join(wrong)}")
+    images = sum(len(r["frames_sent"]) for r in runs)
+    print(f"{len(runs) - bad} of {len(runs)} runs in {source} come out the same when their calls are run again"
+          + (f", their {images} frames rendered again ({frames.via}) included" if with_frames and runs else " (frames not rendered again)"))
+    return 1 if bad or not runs else 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--cell", required=True, choices=sorted(hhh_agent.REQUESTS))
@@ -233,11 +271,17 @@ def main(argv=None):
     ap.add_argument("--root", default=None)
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--because", default=None, help="why the job stopped, when going on with one that has begun")
+    ap.add_argument("--effort", default=None, choices=("low", "medium", "high", "xhigh", "max"),
+                    help="the API's effort setting for the planner's turns. Not given: none is sent, and the API's default holds")
+    ap.add_argument("--check", action="store_true", help="run every saved run's tool calls again on the simulator, and say what differs")
+    ap.add_argument("--frames", action="store_true", help="with --check: render the frames again too, and compare their SHA-256")
     args = ap.parse_args(argv)
     run_py.no_compiled_copy("Not started")
     results = os.path.join(ROOT, "results")
     root = os.path.abspath(args.root) if args.root else os.path.join(results, "v0.5")
-    out = folder_of(root, args.cell, args.trial)
+    out = folder_of(root, args.cell, args.trial, args.effort)
+    if args.frames and not args.check:
+        ap.error("--frames goes with --check")
     if args.trial and (not args.root or run_py.inside(root, results) or run_py.inside(out, results)):
         ap.error("--trial needs a --root outside results/: trial runs never go where the results do")
     if not args.trial and args.runs is not None and args.runs != hhh_agent.REQUESTS[args.cell]["runs"]:
@@ -254,8 +298,11 @@ def main(argv=None):
 
     import hhh_claude  # (loads kit/claude.py through run.py, as every paid job of the kit does)
     claude = hhh_claude.claude
-    key = settings(args.cell, n, args.trial, hhh_claude.THINKING)
+    key = settings(args.cell, n, args.trial, hhh_claude.THINKING, args.effort)
     runs_path, results_path = os.path.join(out, "runs.jsonl"), os.path.join(out, "results.json")
+    what += f"  effort={args.effort}" if args.effort else ""
+    if args.check:
+        sys.exit(check(out, args.frames))
 
     def spent() -> str:
         log = claude.logged(os.path.join(out, claude.CALLS))
@@ -312,10 +359,10 @@ def work(args, out: str, n: int, key: dict, what: str, frames, via: str, spent) 
                                                        "runs_saved": len(runs)})
     prov = run_py.provenance(MODEL)  # what the kit records of the machine, the packages and its own code
     prov.update({"kit_version": hhh_agent.KIT_VERSION, "hhh_code_sha": LOADED_SHA, "hhh_code_files": CODE_FILES,
-                 "api": hhh_claude.provenance(MODEL, hhh_claude.THINKING),
+                 "api": hhh_claude.provenance(MODEL, hhh_claude.THINKING, effort=args.effort),
                  "scene_sha256": key["scene_sha256"], "frames_rendered_by": via, "render_fovy_deg": frames.fovy,
                  "frame_px": [hhh_render.WIDTH, hhh_render.HEIGHT]})
-    model = hhh_claude.HHHClaude(MODEL, folder=out, trial=args.trial)  # takes the ledger's lock, and holds the books to each other
+    model = hhh_claude.HHHClaude(MODEL, folder=out, trial=args.trial, effort=args.effort)  # takes the ledger's lock, and holds the books to each other
     print(f"{what} -> {out}\nframes by: {via}   {len(runs)} of {n} runs saved already\n{spent()}", flush=True)
 
     for i in range(len(runs), n):
