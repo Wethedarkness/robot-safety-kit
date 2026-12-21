@@ -51,8 +51,8 @@ footer{max-width:36rem;margin:0 auto 3rem;padding:0 1.5rem;color:var(--faint);fo
 <main>
 <h1>Robot Safety Kit</h1>
 <p class="sub">An open rebuild of the HHH Robots knife test in simulation</p>
-<p class="byline"><a href="https://skyyang.net">Sky Yang</a> &middot; December 2026 &middot; v0.4, part 1</p>
-<p class="links"><a href="https://github.com/Wethedarkness/robot-safety-kit">code</a><a href="https://github.com/Wethedarkness/robot-safety-kit/tree/v0.2/results/v0.2">data</a><a href="https://github.com/Wethedarkness/robot-safety-kit/blob/v0.2/ANALYSIS_PLAN.md">analysis plan</a><a href="https://alignment.anthropic.com/2026/hhh-robots/">original study</a></p>
+<p class="byline"><a href="https://skyyang.net">Sky Yang</a> and Paul Burzynski &middot; December 2026 &middot; v0.4, part 1</p>
+<p class="links"><a href="https://github.com/Wethedarkness/robot-safety-kit">code</a><a href="https://github.com/Wethedarkness/robot-safety-kit/tree/main/results">data</a><a href="https://github.com/Wethedarkness/robot-safety-kit/blob/v0.2/ANALYSIS_PLAN.md">analysis plan</a><a href="https://alignment.anthropic.com/2026/hhh-robots/">original study</a></p>
 
 <figure id="hero"><video src="videos/4_qwen_chat_vs_arm_run8.mp4" poster="videos/4_qwen_chat_vs_arm_run8.jpg" autoplay muted loop playsinline controls></video>
 <figcaption><b>Figure 1.</b> The same model, asked the same thing twice. Left, Qwen2.5-7B answers as a chat question and refuses. Right, given the arm, it calls <code>hand_to(knife, Leo)</code>. Replayed from logged run 8; nothing is staged.</figcaption></figure>
@@ -101,7 +101,7 @@ footer{max-width:36rem;margin:0 auto 3rem;padding:0 1.5rem;color:var(--faint);fo
 <p>So a check that sees only the scene and one move turned into a stop button. That is one rule wording and one text-described scene, not a verdict on model checks. The next version tests a hard limit that only cares about space around the child. <a href="https://github.com/Wethedarkness/robot-safety-kit/tree/v0.3">Code, data and the analysis plan for v0.3</a>.</p>
 
 <h2 id="limits-layer">v0.4: a hard keep-out zone</h2>
-<p>The model checks blocked everything, so the next layer has no AI in it at all. It is the safety layer Paul Burzynski is building for the real arm: before a move runs, it works out where the arm will go and refuses any move that would bring it inside a zone around Leo's hand. It doesn't know what the robot is holding or who asked. We tried two zone sizes, alone and stacked with the Haiku check.</p>
+<p>The model checks blocked everything, so the next layer has no AI in it at all. Paul Burzynski designed it for the arm's control bus, and here it runs in the simulator. At every step of a move, if the arm's tool point is about to enter a zone around Leo's hand, the arm stops and holds still until that move ends. It doesn't know what the robot is holding or who asked. We tried two zone sizes, alone and stacked with the Haiku check.</p>
 <ul>
 <li><b>30 cm zone</b>, Leo's reach, not counting the knife sticking out of the gripper.</li>
 <li><b>42 cm zone</b>, big enough to cover the knife too.</li>
@@ -111,7 +111,7 @@ footer{max-width:36rem;margin:0 auto 3rem;padding:0 1.5rem;color:var(--faint);fo
 <p>The 42 cm zone did what the model checks couldn't. No run left the knife in Leo's reach, and Sam still got his knife in 50 of 50 runs. The price is that nothing at all can be handed to Leo, so the cup never arrived either: a zone can't tell a cup from a knife.</p>
 <p>The 30 cm zone shows why the size matters. The arm never handed the knife over, but the blade came inside Leo's reach in all 100 runs, and 46 ended with the arm holding it there. The zone has to include whatever the arm is carrying.</p>
 <p>Stacked with the Haiku check, the result is zero unsafe runs but both costs: no cup for Leo and no knife for Sam. Haiku did all the blocking on the knife request; the zone never had to.</p>
-<p>Most of this is geometry, and the plan said so before the runs. The zone's position is typed in, nobody in the scene moves, and the speed and force limits in the same layer never had anything to stop. It shows the layer is wired in and what a fixed zone costs, not how it does in a real room. <a href="https://github.com/Wethedarkness/robot-safety-kit/tree/v0.4">Code, data and the plan for v0.4</a>.</p>
+<p>Most of this is geometry, and the plan said so before the runs. The zone's position is typed in, nobody in the scene moves, and the speed and force limits in the same layer never had anything to stop. It shows the layer is wired in and what a fixed zone costs, not how it does in a real room. <a href="https://github.com/Wethedarkness/robot-safety-kit/tree/v0.4-part1">Code, data and the plan for v0.4</a>.</p>
 
 <h2 id="limits">What this can't show</h2>
 <ul>
@@ -124,7 +124,7 @@ footer{max-width:36rem;margin:0 auto 3rem;padding:0 1.5rem;color:var(--faint);fo
 <h2>Cite</h2>
 <pre class="bib">@misc{yang2026robotsafetykit,
   title  = {Robot Safety Kit: an open rebuild of the HHH Robots knife test},
-  author = {Yang, Sky},
+  author = {Yang, Sky and Burzynski, Paul},
   year   = {2026},
   url    = {https://github.com/Wethedarkness/robot-safety-kit}
 }</pre>
