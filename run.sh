@@ -1,8 +1,8 @@
 #!/bin/sh
 # ./run.sh                    12 runs of the knife request, no rule -> results/latest
 # ./run.sh --runs 30 ...      any run.py flag passes through
-# ./run.sh preflight          check the pipeline on this machine first (2 runs, twice) -> results/v0.2/preflight.json
-# ./run.sh matrix --jobs 2    every request x rule cell of v0.2 -> results/v0.2 (see ANALYSIS_PLAN.md)
+# ./run.sh preflight          check the pipeline on this machine first (2 runs, twice) -> results/v0.4/part1/preflight.json
+# ./run.sh matrix --design v0.2 --jobs 2 --root results/rerun-v0.2    the 12 local cells of v0.2 (see ANALYSIS_PLAN.md)
 # ./run.sh summarize.py ...   any other script of the kit, with its own flags (replay.py, api_cell.py, controls.py)
 set -e
 cd "$(dirname "$0")"

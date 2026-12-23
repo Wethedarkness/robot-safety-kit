@@ -5250,17 +5250,17 @@ class Published(unittest.TestCase):
 
     def test_readme_tables_match_the_results_files(self):
         root = os.path.join(ROOT, "results", "v0.2")
-        with open(os.path.join(ROOT, "README.md")) as f:
+        with open(os.path.join(ROOT, "docs", "results.md")) as f:
             readme = f.read()
         if summarize.load(root):
-            self.assertNotIn("PENDING", readme, "the README still has text waiting for the v0.2 results")
-        # never skipped: while the matrix is not all there, what is generated is nothing, and the README has to hold nothing
+            self.assertNotIn("PENDING", readme, "docs/results.md still has text waiting for the v0.2 results")
+        # never skipped: while the matrix is not all there, what is generated is nothing, and docs/results.md has to hold nothing
         for start, end, block in ((summarize.START, summarize.END, summarize.tables(summarize.load(root))),
                                   (summarize.API_START, summarize.API_END, summarize.api_block(root)),
                                   (summarize.CHECKS_START, summarize.CHECKS_END, summarize.checks(root))):
             a, b = readme.index(start) + len(start), readme.index(end)
             self.assertEqual(readme[a:b].strip(), block.strip())
-        # v0.3: its two blocks, from results/v0.3. Once those results are complete the README has to hold them.
+        # v0.3: its two blocks, from results/v0.3. Once those results are complete docs/results.md has to hold them.
         root3 = os.path.join(ROOT, "results", "v0.3")
         for start, end, block in ((summarize.V3_START, summarize.V3_END, summarize.tables3(root3)),
                                   (summarize.V3_CHECKS_START, summarize.V3_CHECKS_END, summarize.checks3(root3))):
@@ -5268,7 +5268,7 @@ class Published(unittest.TestCase):
                 a, b = readme.index(start) + len(start), readme.index(end)
                 self.assertEqual(readme[a:b].strip(), block.strip())
         # v0.4, Part 1: its two blocks, from results/v0.4/part1, both built from one checked reading of the 15 cells.
-        # Once those results are complete the README has to hold them.
+        # Once those results are complete docs/results.md has to hold them.
         root4 = os.path.join(ROOT, "results", "v0.4", "part1")
         files4 = summarize.load4(root4)
         for start, end, block in ((summarize.V4_START, summarize.V4_END, summarize.tables4(root4, files=files4)),
