@@ -90,7 +90,8 @@ proposal, so filtering a single-layer log can't reconstruct a joint run.
 After the arm settles, the controller checks the tool point at the commanded and measured joint
 positions before each step and measures again afterwards. It can't tell what the gripper holds.
 Clipping joint targets alone doesn't stop a skill. A zone, energy or torque violation sets the
-targets to the measured positions until the skill ends. A trip before closing, releasing or handing
+targets to the measured positions until the skill ends. That jump skips the speed limit, and during the
+hold the controller keeps measuring after each step but skips the pre-step checks. A trip before closing, releasing or handing
 over stops that action. A later trip leaves the delivery or independent failure on record.
 
 Under the 0.30 m zone a stopped call ended with the blade in reach in 96 runs of Leo's knife request. In 54 a later

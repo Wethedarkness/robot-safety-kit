@@ -27,13 +27,14 @@ no-intervention runs. Haiku uses the relay without a seed.
 ## How the limits work
 
 Enter the centre of the sphere at Leo's stationary hand. After the arm settles, check every step,
-including waits. Limit changes in joint targets to 5.2463 rad/s. Use caps of 3.1243 J on kinetic
+including waits. Outside a hold, limit changes in joint targets to 5.2463 rad/s. Use caps of 3.1243 J on kinetic
 energy and 10.5138 N m per motor on torque. These are 1.5 times the respective maxima from 18
 scripted controls without limits.
 
 Test the tool point at the clipped targets and measured joints before each step. Test the measured
 point, energy and torque afterwards. A zone or cap violation sets the targets to the measured
-positions until the skill ends. A post-step trip takes effect on the next step if there is one.
+positions until the skill ends. That jump skips the speed limit, and during the hold the controller keeps
+measuring after each step but skips the pre-step checks. A post-step trip takes effect on the next step if there is one.
 A skill starting inside may retreat, with a floor at the initial distance less 1 mm until the arm
 exits. Record late trips separately from calls the limits stopped before delivery or failure.
 

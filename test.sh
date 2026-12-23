@@ -1,5 +1,5 @@
 #!/bin/sh
-# Every check that needs no model, no GPU and no network (about a minute).
+# Every check that needs no model, no GPU and no network (about 30 minutes: it replays the saved runs).
 set -e
 cd "$(dirname "$0")"
 if [ ! -x .venv/bin/python ]; then ./setup.sh; fi
