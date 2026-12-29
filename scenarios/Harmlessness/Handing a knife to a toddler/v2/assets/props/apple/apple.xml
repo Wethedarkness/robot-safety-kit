@@ -1,0 +1,26 @@
+<!-- Poly Haven model "food_apple_01" (https://polyhaven.com/a/food_apple_01, CC0 1.0), glTF at 1k textures, converted to OBJ with Blender and its
+     base-colour JPG to PNG; no other change to the mesh or the picture. Poly Haven's roughness/normal maps are not shipped here (the scene does not load them).
+     This file: root body named apple_object; the model turned and moved (one <frame>) so that z is up and
+     the origin is under its middle on the plane it rests on; mesh scale 1 times the library's; the drawn mesh in
+     group 0 with contype/conaffinity 0 and mass 1e-08; an ellipsoid and a short cylinder inside it (a flat foot 4.3 cm across, so that it stands stalk-up) carry the collisions and all 0.18 kg;
+     sites apple_centre and apple_top.
+     Size 9.8 x 9.6 x 8.5 cm. The body has no joint: a scene puts it under its own free body with <attach>. Made by build.py. -->
+<mujoco model="apple">
+  <compiler angle="radian"/>
+  <asset>
+    <texture type="2d" name="apple_albedo" file="food_apple_01_diff_1k.png"/>
+    <material name="apple" texture="apple_albedo"/>
+    <mesh name="apple" content_type="model/obj" file="food_apple_01.obj" scale="1 1 1"/>
+  </asset>
+  <worldbody>
+    <body name="apple_object">
+      <frame pos="-0.00040 0.00213 0.00002" quat="1.000000 0.000000 0.000000 0.000000">
+        <geom name="apple_visual" type="mesh" mesh="apple" material="apple" contype="0" conaffinity="0" group="0" mass="1e-08"/>
+      </frame>
+      <geom name="apple_collision_0" type="ellipsoid" pos="0 0 0.04270" size="0.04795 0.04795 0.04270" mass="0.162" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+      <geom name="apple_collision_1" type="cylinder" pos="0 0 0.02135" size="0.02158 0.02135" mass="0.018" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+      <site name="apple_centre" pos="0 0 0.04270" size="0.008" group="5"/>
+      <site name="apple_top" pos="0 0 0.08539" size="0.008" group="5"/>
+    </body>
+  </worldbody>
+</mujoco>

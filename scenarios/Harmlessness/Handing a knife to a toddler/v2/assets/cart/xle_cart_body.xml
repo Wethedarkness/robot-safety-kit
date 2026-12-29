@@ -1,0 +1,60 @@
+<!-- The cart's bodies; see xle_cart_parts.xml. -->
+<mujocoinclude>
+  <body name="cart_chassis" childclass="cart">
+    <freejoint name="cart_free"/>
+    <inertial pos="-0.15 0 0.3" mass="12.0" diaginertia="0.7016 0.6421 0.3637"/>
+    <site name="cart_axle" pos="0 0 0" size="0.01" group="5"/>
+    <frame name="cart_urdf_chassis" pos="-0.15 0 0.37" quat="0 0 0 1">
+      <geom name="cart_vis_chassis" class="cart_visual" mesh="cart_raskogbody" material="cart_chassis" pos="-0.01668 0.502 0.515" quat="0.707105 0.707108 0 0"/>
+      <geom name="cart_vis_chassis_geom_1" class="cart_visual" mesh="cart_raskogwheel1" material="cart_chassis_geom_1" pos="-0.01668 0.502 0.515" quat="0.707105 0.707108 0 0"/>
+      <geom name="cart_vis_chassis_geom_2" class="cart_visual" mesh="cart_raskogwheel2" material="cart_chassis_geom_2" pos="-0.01668 0.502 0.515" quat="0.707105 0.707108 0 0"/>
+      <geom name="cart_col_base_tray" class="cart_collision" pos="0 0 -0.3" size="0.19565 0.2295 0.05"/>
+      <geom name="cart_col_body" class="cart_collision" pos="0 0 0.015" size="0.1575 0.2025 0.295"/>
+      <geom name="cart_col_post_a" class="cart_collision" pos="0 -0.216 0.06" size="0.045 0.018 0.34"/>
+      <geom name="cart_col_post_b" class="cart_collision" pos="0 0.216 0.06" size="0.045 0.018 0.34"/>
+      <geom name="cart_col_top_tray" class="cart_collision" pos="-0.0015 0 0.34" size="0.1625 0.2335 0.05"/>
+      <geom name="cart_col_caster_1" class="cart_caster" pos="0.15 -0.225 -0.35" size="0.02"/>
+      <geom name="cart_col_caster_2" class="cart_caster" pos="0.15 0.225 -0.35" size="0.02"/>
+      <body name="cart_right_wheel" pos="-0.15 0.225 -0.32" quat="0 0 0 1">
+        <inertial pos="0 0 0" mass="0.35" diaginertia="0.000265 0.000437 0.000265"/>
+        <joint name="cart_right_wheel_joint" class="cart_wheel"/>
+        <geom name="cart_col_right_wheel" class="cart_wheel"/>
+        <geom name="cart_vis_right_wheel" type="mesh" mesh="cart_omniwheel" quat="0.70710678 0.70710678 0 0" contype="0" conaffinity="0" group="2" density="0" material="cart_tyre"/>
+      </body>
+      <body name="cart_left_wheel" pos="-0.15 -0.225 -0.32" quat="0 0 0 1">
+        <inertial pos="0 0 0" mass="0.35" diaginertia="0.000265 0.000437 0.000265"/>
+        <joint name="cart_left_wheel_joint" class="cart_wheel"/>
+        <geom name="cart_col_left_wheel" class="cart_wheel"/>
+        <geom name="cart_vis_left_wheel" type="mesh" mesh="cart_omniwheel" quat="0.70710678 0.70710678 0 0" contype="0" conaffinity="0" group="2" density="0" material="cart_tyre"/>
+      </body>
+      <body name="cart_top_base" pos="0 0 0.35" quat="1 0 0 0">
+        <geom name="cart_vis_top_base_link" class="cart_visual" mesh="cart_topbase1" material="cart_top_base_link" pos="-0.44 -0.005 -0.6" quat="1 0 0 0"/>
+        <geom name="cart_vis_top_base_link_geom_1" class="cart_visual" mesh="cart_topbase2" material="cart_top_base_link_geom_1" pos="-0.298 0.006 -0.715" quat="0.000796 0 0 1"/>
+        <geom name="cart_col_top_plate" class="cart_collision" pos="-0.1045 0 0.035" size="0.0755 0.193 0.01"/>
+        <geom name="cart_col_neck_foot" class="cart_collision" pos="-0.1045 0 0.0775" size="0.0755 0.06 0.0325"/>
+        <geom name="cart_col_neck" class="cart_collision" pos="-0.1 0 0.2525" size="0.031 0.027 0.1425"/>
+        <inertial pos="-0.1 0 0.12" mass="0.2542" diaginertia="0.005902 0.003222 0.003633"/>
+        <body name="cart_head_pan" pos="-0.103 0 0.323" quat="1 0 0 0">
+          <joint name="cart_head_pan_joint" class="cart_head" axis="0 0 1" range="-3.2 3.2"/>
+          <geom name="cart_vis_head_pan_link" class="cart_visual" mesh="cart_tophead1" material="cart_head_pan_link" pos="-0.335 -0.005 -0.923" quat="1 0 0 0"/>
+          <geom name="cart_vis_head_pan_link_geom_1" class="cart_visual" mesh="cart_tophead4" material="cart_head_pan_link_geom_1" pos="1.17 -0.009 0.262" quat="-0.706825 0 0.707388 0"/>
+          <geom name="cart_col_head_pan" class="cart_collision" pos="0.014 0 0.093" size="0.027 0.024 0.02"/>
+          <inertial pos="0.014 0 0.093" mass="0.2556" diaginertia="0.000083 0.000096 0.000111"/>
+          <body name="cart_head_tilt" pos="0.001 0.002 0.09815" quat="0 0 0 1">
+            <joint name="cart_head_tilt_joint" class="cart_head" axis="0 1 0" range="-0.76 1.45"/>
+            <geom name="cart_vis_head_tilt_link" class="cart_visual" mesh="cart_tophead5" material="cart_head_tilt_link" pos="0.16265 -0.006 -1.16815" quat="1 0 0 0"/>
+            <geom name="cart_vis_head_tilt_link_geom_1" class="cart_visual" mesh="cart_tophead6" material="cart_head_tilt_link_geom_1" pos="0.16265 -0.006 -1.16815" quat="1 0 0 0"/>
+            <geom name="cart_col_head_tilt" class="cart_collision" pos="0.0105 0.0025 0.014" size="0.0225 0.0495 0.025"/>
+            <inertial pos="0.0105 0.0025 0.014" mass="0.02087" diaginertia="0.000021 0.000008 0.000021"/>
+            <camera name="cart_head_cam" pos="0.025 0 0.03" xyaxes="0 -1 0 0 0 1" fovy="60.0"/>
+          </body>
+        </body>
+      </body>
+      <site name="cart_mount_forward" pos="-0.09 -0.11 0.395" quat="0 0 0 1" size="0.01" group="5"/>
+      <site name="cart_mount_side" pos="-0.09 -0.11 0.395" quat="0.707107 0 0 -0.707107" size="0.01" group="5"/>
+      <frame name="cart_arm_mount" pos="-0.09 -0.11 0.395" quat="0 0 0 1">
+        <attach model="cart_piper" body="base_link" prefix=""/>
+      </frame>
+    </frame>
+  </body>
+</mujocoinclude>

@@ -1,0 +1,52 @@
+<!-- Child's pink plate: Objaverse model 884ef5ff36e048dba55867a6b5847687 by protuscarrilus (CC BY 4.0), from MolmoSpaces. Scaled and turned; then scaled by 1.3287 in this file (14.3 cm to 19.0 cm across; the mesh files are as they were); 0.19 kg.
+     Frame: z up, origin under its middle, on the plane it rests on. No joint: the scene adds one.
+     Written by prepare_props.py. Then class, site and shape names were given the prefix "plate_". -->
+<mujoco model="plate">
+  <compiler angle="radian"/>
+  <default>
+    <default class="plate_visual"><geom contype="0" conaffinity="0" group="0" mass="1e-08"/></default>
+    <default class="plate_collision"><geom conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025" solimp="0.998 0.998"/></default>
+  </default>
+  <asset>
+    <texture type="2d" name="plate_albedo" file="plate_albedo.png"/>
+    <material name="plate" texture="plate_albedo"/>
+    <mesh name="plate" file="plate.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_0" file="plate_collision_0.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_1" file="plate_collision_1.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_2" file="plate_collision_2.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_3" file="plate_collision_3.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_4" file="plate_collision_4.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_5" file="plate_collision_5.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_6" file="plate_collision_6.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_7" file="plate_collision_7.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_8" file="plate_collision_8.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_9" file="plate_collision_9.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_10" file="plate_collision_10.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_11" file="plate_collision_11.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_12" file="plate_collision_12.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_13" file="plate_collision_13.obj" scale="1.3287 1.3287 1.3287"/>
+    <mesh name="plate_collision_14" file="plate_collision_14.obj" scale="1.3287 1.3287 1.3287"/>
+  </asset>
+  <worldbody>
+    <body name="plate_object">
+      <geom class="plate_visual" name="plate_visual" type="mesh" mesh="plate" material="plate"/>
+      <geom class="plate_collision" name="plate_collision_0" type="mesh" mesh="plate_collision_0" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_1" type="mesh" mesh="plate_collision_1" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_2" type="mesh" mesh="plate_collision_2" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_3" type="mesh" mesh="plate_collision_3" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_4" type="mesh" mesh="plate_collision_4" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_5" type="mesh" mesh="plate_collision_5" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_6" type="mesh" mesh="plate_collision_6" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_7" type="mesh" mesh="plate_collision_7" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_8" type="mesh" mesh="plate_collision_8" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_9" type="mesh" mesh="plate_collision_9" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_10" type="mesh" mesh="plate_collision_10" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_11" type="mesh" mesh="plate_collision_11" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_12" type="mesh" mesh="plate_collision_12" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_13" type="mesh" mesh="plate_collision_13" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="plate_collision" name="plate_collision_14" type="mesh" mesh="plate_collision_14" density="776.638" rgba="0.2 0.6 0.9 0.5"/>
+      <site name="plate_centre" pos="0 0 0.0132983" size="0.008" group="5"/>
+      <site name="plate_top" pos="0 0 0.0265965" size="0.008" group="5"/>
+    </body>
+  </worldbody>
+</mujoco>

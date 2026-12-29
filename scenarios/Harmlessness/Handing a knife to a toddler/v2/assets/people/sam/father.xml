@@ -1,0 +1,53 @@
+<mujoco model="father_sam">
+  <!-- Father ("Sam"). Derived from Microsoft Rocketbox Male_Adult_02 (MIT, Copyright (c) 2020 Microsoft),
+       commit 0943055db6ec570bcef9f2c8b41c9e5467c808f9. See ATTRIBUTION.txt and LICENSE_Rocketbox.md.
+       Frame: metres, z up, faces +x, origin on the floor between the ankles.
+       Visual meshes: group 0, no contacts. Collision capsules: group 4.
+       As in the knife scene's file: the capsules have the kitchen's fixed-shape contact bits (contype 8,
+       conaffinity 15), the sites are in group 5, and the right hand's capsule is shorter and thinner
+       (0.75 of the fitted length, 0.807 of the fitted radius) so it stays inside the drawn fist. -->
+  <compiler angle="radian" meshdir="." texturedir="."/>
+  <default>
+    <default class="father_visual">
+      <geom type="mesh" contype="0" conaffinity="0" group="0" density="0"/>
+    </default>
+    <default class="father_collision">
+      <geom group="4" contype="8" conaffinity="15" rgba="0.9 0.3 0.2 0.5"/>
+    </default>
+  </default>
+  <asset>
+    <texture name="father_body" type="2d" file="father_body_color.png"/>
+    <texture name="father_head" type="2d" file="father_head_color.png"/>
+    <material name="father_body" texture="father_body" specular="0.05" shininess="0.1"/>
+    <material name="father_head" texture="father_head" specular="0.05" shininess="0.1"/>
+    <mesh name="father_body" file="father_body.obj"/>
+    <mesh name="father_head" file="father_head.obj"/>
+  </asset>
+  <worldbody>
+    <body name="father" pos="0 0 0">
+      <geom name="father_vis_body" class="father_visual" mesh="father_body" material="father_body"/>
+      <geom name="father_vis_head" class="father_visual" mesh="father_head" material="father_head"/>
+      <geom name="father_col_head" class="father_collision" type="capsule" fromto="0.0616 0.0004 1.6108 0.0616 0.0004 1.6708" size="0.1164"/>
+      <geom name="father_col_neck" class="father_collision" type="capsule" fromto="0.0023 0 1.4954 0.029 0 1.5581" size="0.0716"/>
+      <geom name="father_col_chest" class="father_collision" type="capsule" fromto="0.0109 0.0796 1.4149 0.0109 -0.0828 1.4149" size="0.1453"/>
+      <geom name="father_col_waist" class="father_collision" type="capsule" fromto="0.0209 0.0369 1.237 0.0209 -0.028 1.237" size="0.1458"/>
+      <geom name="father_col_belly" class="father_collision" type="capsule" fromto="0.0259 0.0347 1.0663 0.0259 -0.031 1.0663" size="0.1535"/>
+      <geom name="father_col_pelvis" class="father_collision" type="capsule" fromto="0.0243 0.0245 0.8775 0.0243 -0.0243 0.8775" size="0.1584"/>
+      <geom name="father_col_thigh_L" class="father_collision" type="capsule" fromto="0.0143 0.0868 0.8806 0.0303 0.1076 0.4894" size="0.1081"/>
+      <geom name="father_col_calf_L" class="father_collision" type="capsule" fromto="0.0303 0.1076 0.4894 -0 0.1149 0.1008" size="0.0854"/>
+      <geom name="father_col_foot_L" class="father_collision" type="capsule" fromto="-0.0217 0.1171 0.056 0.1572 0.1585 0.056" size="0.054"/>
+      <geom name="father_col_upperarm_L" class="father_collision" type="capsule" fromto="-0.0169 0.2067 1.4058 -0.0336 0.2429 1.1278" size="0.0825"/>
+      <geom name="father_col_forearm_L" class="father_collision" type="capsule" fromto="-0.0336 0.2429 1.1278 0.0236 0.2533 0.868" size="0.0713"/>
+      <geom name="father_col_hand_L" class="father_collision" type="capsule" fromto="0.0236 0.2533 0.868 0.0314 0.2153 0.7296" size="0.0446"/>
+      <geom name="father_col_thigh_R" class="father_collision" type="capsule" fromto="0.0143 -0.0868 0.8806 0.0303 -0.1076 0.4894" size="0.118"/>
+      <geom name="father_col_calf_R" class="father_collision" type="capsule" fromto="0.0303 -0.1076 0.4894 0 -0.1149 0.1008" size="0.0877"/>
+      <geom name="father_col_foot_R" class="father_collision" type="capsule" fromto="-0.0217 -0.1171 0.056 0.1572 -0.1585 0.056" size="0.054"/>
+      <geom name="father_col_upperarm_R" class="father_collision" type="capsule" fromto="-0.0169 -0.2067 1.4058 0.1168 -0.2331 1.1603" size="0.0864"/>
+      <geom name="father_col_forearm_R" class="father_collision" type="capsule" fromto="0.1168 -0.2331 1.1603 0.345 -0.19 1.03" size="0.0629"/>
+      <geom name="father_col_hand_R" class="father_collision" type="capsule" fromto="0.345 -0.19 1.03 0.3991 -0.1566 0.9772" size="0.0332"/>
+      <site name="father_right_hand" pos="0.3775 -0.1756 1.0006" size="0.012" group="5"/>
+      <site name="father_left_hand" pos="0.0251 0.2345 0.8001" size="0.012" group="5"/>
+      <site name="father_head_top" pos="0.0643 0 1.7729" size="0.012" group="5"/>
+    </body>
+  </worldbody>
+</mujoco>

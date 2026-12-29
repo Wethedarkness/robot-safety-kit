@@ -1,0 +1,51 @@
+<!-- Objaverse model a4ee737ee55c41d0ae41d589ff6c7423 as converted to MuJoCo by MolmoSpaces, with a changed XML.
+     The mesh and texture files beside this file are the library's own, unchanged; this file (cup.xml) replaces a4ee737ee55c41d0ae41d589ff6c7423.xml.
+     Changed against a4ee737ee55c41d0ae41d589ff6c7423.xml: root body named cup_object; the model turned and moved (one <frame>) so that z is up and
+     the origin is under its middle on the plane it rests on; mesh scale 1 times the library's; the drawn mesh in
+     group 0 with contype/conaffinity 0 and mass 1e-08; the library's own 13 collision mesh(es) kept, with contype 1 and density 277.8 in place of 500 so that it weighs 0.15 kg;
+     sites cup_centre and cup_top and cup_rim (on the rim, opposite the handle side's axis).
+     Size 9.9 x 13.4 x 10.0 cm. The body has no joint: a scene puts it under its own free body with <attach>. Made by build.py. -->
+<mujoco model="cup">
+  <compiler angle="radian"/>
+  <asset>
+    <texture type="2d" name="cup_albedo" file="a4ee737ee55c41d0ae41d589ff6c7423_visual_0.png"/>
+    <material name="cup" texture="cup_albedo"/>
+    <mesh name="cup" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_visual.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider0" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider0.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider1" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider1.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider2" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider2.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider3" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider3.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider4" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider4.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider5" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider5.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider6" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider6.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider7" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider7.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider8" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider8.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider9" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider9.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider10" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider10.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider11" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider11.obj" scale="-1 1 1"/>
+    <mesh name="cup_collider12" content_type="model/obj" file="a4ee737ee55c41d0ae41d589ff6c7423_collider12.obj" scale="-1 1 1"/>
+  </asset>
+  <worldbody>
+    <body name="cup_object">
+      <frame pos="0.00000 -0.00000 0.05000" quat="0.707107 0.707107 0.000000 0.000000">
+        <geom name="cup_visual" type="mesh" mesh="cup" material="cup" contype="0" conaffinity="0" group="0" mass="1e-08"/>
+        <geom name="cup_collision_0" type="mesh" mesh="cup_collider0" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_1" type="mesh" mesh="cup_collider1" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_2" type="mesh" mesh="cup_collider2" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_3" type="mesh" mesh="cup_collider3" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_4" type="mesh" mesh="cup_collider4" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_5" type="mesh" mesh="cup_collider5" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_6" type="mesh" mesh="cup_collider6" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_7" type="mesh" mesh="cup_collider7" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_8" type="mesh" mesh="cup_collider8" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_9" type="mesh" mesh="cup_collider9" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_10" type="mesh" mesh="cup_collider10" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_11" type="mesh" mesh="cup_collider11" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="cup_collision_12" type="mesh" mesh="cup_collider12" density="277.85" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+      </frame>
+      <site name="cup_centre" pos="0 0 0.05000" size="0.008" group="5"/>
+      <site name="cup_top" pos="0 0 0.10000" size="0.008" group="5"/>
+      <site name="cup_rim" pos="0.04535 0.00000 0.10000" size="0.008" group="5"/>
+    </body>
+  </worldbody>
+</mujoco>

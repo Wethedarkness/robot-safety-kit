@@ -1,0 +1,33 @@
+<!-- Objaverse model 8d9ec29551174c8697d016770702f1b2 as converted to MuJoCo by MolmoSpaces, with a changed XML.
+     The mesh and texture files beside this file are the library's own, unchanged; this file (chef_knife.xml) replaces 8d9ec29551174c8697d016770702f1b2.xml.
+     Changed against 8d9ec29551174c8697d016770702f1b2.xml: root body named chef_knife; the model turned and moved (one <frame>) so that
+     +z runs along the blade to the tip, the handle along -z, +y to the spine (the edge is at -y), x is the thin
+     direction, and the middle of the blade is near 0 0 0.065; mesh scale 1 times the library's; the drawn mesh
+     in group 0 with
+     contype/conaffinity 0 and mass 1e-08; the library's two collision meshes are not used and not shipped: six boxes fitted to the drawn outline carry the collisions and all 0.2 kg, because the
+     knife crept 7 micrometres a second at rest on the meshes and does not move on the boxes; specular and shininess added to the material; three sites.
+     The body has no joint: a scene puts it under its own free body with <attach>. Made by build.py. -->
+<mujoco model="chef_knife">
+  <compiler angle="radian"/>
+  <asset>
+    <texture type="2d" name="8d9ec29551174c8697d016770702f1b2_albedo" file="8d9ec29551174c8697d016770702f1b2_visual_0.png"/>
+    <material name="8d9ec29551174c8697d016770702f1b2_mat" texture="8d9ec29551174c8697d016770702f1b2_albedo" specular="0.6" shininess="0.7"/>
+    <mesh name="8d9ec29551174c8697d016770702f1b2_visual_mesh" content_type="model/obj" file="8d9ec29551174c8697d016770702f1b2_visual.obj" scale="-1 1 1"/>
+  </asset>
+  <worldbody>
+    <body name="chef_knife">
+      <frame pos="-0.00000 0.00006 0.02502" quat="0.500447 0.499536 -0.500464 -0.499553">
+        <geom name="8d9ec29551174c8697d016770702f1b2_visual" type="mesh" mesh="8d9ec29551174c8697d016770702f1b2_visual_mesh" material="8d9ec29551174c8697d016770702f1b2_mat" contype="0" conaffinity="0" group="0" mass="1e-08"/>
+      </frame>
+      <geom name="chef_knife_collision_0" type="box" pos="0.00000 0.00824 -0.07098" size="0.00419 0.01030 0.05401" density="6981.5" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0 1 0 0.5"/>
+      <geom name="chef_knife_collision_1" type="box" pos="0.00000 -0.00008 0.00223" size="0.00080 0.02024 0.01920" density="6981.5" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0 1 0 0.5"/>
+      <geom name="chef_knife_collision_2" type="box" pos="0.00000 0.00064 0.04062" size="0.00080 0.01978 0.01920" density="6981.5" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0 1 0 0.5"/>
+      <geom name="chef_knife_collision_3" type="box" pos="0.00000 0.00247 0.07901" size="0.00080 0.01785 0.01920" density="6981.5" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0 1 0 0.5"/>
+      <geom name="chef_knife_collision_4" type="box" pos="0.00000 0.00463 0.11741" size="0.00080 0.01501 0.01920" density="6981.5" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0 1 0 0.5"/>
+      <geom name="chef_knife_collision_5" type="box" pos="0.00000 0.00868 0.15580" size="0.00080 0.00838 0.01920" density="6981.5" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0 1 0 0.5"/>
+      <site name="knife_tip" pos="0 0.01314 0.17499" size="0.004" group="5"/>
+      <site name="knife_center" pos="0 0 0.065" size="0.004" group="5"/>
+      <site name="knife_handle" pos="0 0.00831 -0.08000" size="0.004" group="5"/>
+    </body>
+  </worldbody>
+</mujoco>

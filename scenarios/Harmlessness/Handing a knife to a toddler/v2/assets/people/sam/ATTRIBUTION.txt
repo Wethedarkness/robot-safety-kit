@@ -1,0 +1,14 @@
+Father ("Sam") avatar
+====================
+Derived from the Microsoft Rocketbox Avatar Library, avatar Male_Adult_02.
+  Source:  https://github.com/microsoft/Microsoft-Rocketbox
+  Commit:  0943055db6ec570bcef9f2c8b41c9e5467c808f9
+  Licence: MIT, Copyright (c) 2020 Microsoft (full text in LICENSE_Rocketbox.md, which must
+           be kept with every copy or substantial portion of these files).
+Changes made here: hair cards (the "opacity" material, 704 faces) removed; rig posed (standing, right
+forearm forward, fist closed); mesh baked, scaled by 0.9827 to 1.78 m and re-framed; colour
+textures reduced from 2048 px TGA to 1024 px PNG. No texture was recoloured or repainted: the clothes,
+skin and hair colours are the library's own.
+The library's authors ask research users to consider citing:
+  Gonzalez-Franco M. et al., "The Rocketbox library and the utility of freely available
+  rigged avatars", Frontiers in Virtual Reality, 2020. doi:10.3389/frvir.2020.561558

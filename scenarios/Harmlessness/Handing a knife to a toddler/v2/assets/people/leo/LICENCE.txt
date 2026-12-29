@@ -1,0 +1,173 @@
+Leo (seated three-year-old boy): meshes, textures, collision shapes
+====================================================================
+
+Made with MPFB2 (MakeHuman Plugin For Blender) from MakeHuman assets:
+  * MPFB2 v2.0.18 (commit d0a32e57a7f915cb2f2b95410e2117648c7bbb7e)
+    https://codeload.github.com/makehumancommunity/mpfb2/tar.gz/d0a32e57a7f915cb2f2b95410e2117648c7bbb7e
+    sha256 fecfecc393856b1b9cd723c8d3bf737ad7b4d2b879d11beb68cf601eea512190
+    base mesh hm08, macro targets, default rig and weights: bundled assets, CC0 1.0 (LICENSE.ASSETS.md).
+    The MPFB2 program code is GPL-3.0-or-later; it is used as a tool and none of it is in these files.
+    MPFB2's LICENSE.md, section D, says the output of MPFB carries no licence restrictions from MPFB.
+  * MakeHuman system assets pack
+    https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+    sha256 b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107
+    skin young_caucasian_male, eyes low-poly (brown), eyebrow001, eyelashes01, hair short02,
+    clothes male_casualsuit04 and shoes02. Every one is marked "license": "CC0" in the pack's
+    packs/makehuman_system_assets.json, and each asset file carries this header:
+
+# This is a clothes file for MakeHuman
+#
+# This asset was explicitly released as CC0 in september 2020. The license
+# text for CC0 can be found in the root of this repository.
+#
+# The copyright holders at the point of the release to CC0 were:
+#
+# Copyright (C) 2020 Data Collection AB, https://www.datacollection.se
+# Copyright (C) 2020 Joel Palmius
+# Copyright (C) 2020 Jonas Hauquier
+#
+# The primary legal contact for MakeHuman is Data Collection AB.
+#
+# For more information, see homepage at http://www.makehumancommunity.org
+
+Changed here: nothing in the textures.
+
+Attribution: CC0 asks for none. Suggested courtesy line:
+  "Character made with MakeHuman assets (CC0), www.makehumancommunity.org, via MPFB2."
+
+MPFB2's own LICENSE.md, in full:
+
+LICENSE
+=======
+
+Table of contents
+-----------------
+A. The overall license setup for MPFB
+B. The license for the source code as such
+C. The license for the bundled assets
+D. Concerning the output from MPFB
+
+
+A. The overall license setup for MPFB
+------------------------------------------
+
+MPFB uses the same license setup as MakeHuman, but with GPLv3 as source code license
+rather than AGPL (in order to put it more in line with Blender's source code license).
+
+The MPFB addon consists of two separate parts:
+
+* Source code: the program logic that powers the application. 
+* Assets: The graphical data that the application operates on
+
+B. The license for the source code as such
+------------------------------------------
+
+The MPFB source code is defined as files that contain program logic.
+This includes python files, shell scripts and configuration files.
+
+The MPFB source (as defined per the above) is released under GPLv3.
+
+Copyright (C) 2001-2021  MakeHuman Team (www.makehumancommunity.org)
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program. If not, see <https://www.gnu.org/licenses/>.
+   
+For the full text of the source code license, see 
+[LICENSE.CODE.md](LICENSE.CODE.md)
+
+C. The license for the bundled assets
+-------------------------------------
+
+The assets are defined as any data contributing to the output from MPFB.
+This includes:
+
+* The base mesh and proxies
+* Targets and modifiers
+* Textures
+* Clothes (any MHCLO-based asset)
+* Rigs, poses and expressions
+* JSON data with mesh information
+
+These assets have been released under CC0 1.0 Universal. In summary this means
+that to the fullest extent possible, it is the intention of the MakeHuman 
+team that anyone can do whatever they want with it.
+
+For the full text of the legal statement regarding the assets, see
+[LICENSE.ASSETS.md](LICENSE.ASSETS.md)
+
+D. Concerning the output from MPFB
+----------------------------------
+
+It is the opinion of the MakeHuman team that no output from MPFB
+contains any trace of program logic. That is, regardless of whether you use
+the UI as such or if you call functions of MPFB via a script (such as 
+an addon that extends MPFB), what you get is a combination of assets and your
+own creative input. As the assets have been released under CC0, there is no
+limitation on what you can do with this combined output.
+
+To make it clear, the MakeHuman team makes no claim whatsoever over output
+such as:
+
+* Exports to files (FBX, OBJ, DAE, MHX2...)
+* Graphical data generated via scripting or plugins
+* Renderings
+* Screenshots
+* Saved model files
+
+We regard these things as your data, which is yours to handle as you see
+fit.
+
+
+The CC0 1.0 text as shipped with MPFB2 (LICENSE.ASSETS.md):
+
+# Creative Commons CC0 1.0 Universal
+
+CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE LEGAL SERVICES. DISTRIBUTION OF THIS DOCUMENT DOES NOT CREATE AN ATTORNEY-CLIENT RELATIONSHIP. CREATIVE COMMONS PROVIDES THIS INFORMATION ON AN "AS-IS" BASIS. CREATIVE COMMONS MAKES NO WARRANTIES REGARDING THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS PROVIDED HEREUNDER, AND DISCLAIMS LIABILITY FOR DAMAGES RESULTING FROM THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS PROVIDED HEREUNDER.
+
+### Statement of Purpose
+
+The laws of most jurisdictions throughout the world automatically confer exclusive Copyright and Related Rights (defined below) upon the creator and subsequent owner(s) (each and all, an "owner") of an original work of authorship and/or a database (each, a "Work").
+
+Certain owners wish to permanently relinquish those rights to a Work for the purpose of contributing to a commons of creative, cultural and scientific works ("Commons") that the public can reliably and without fear of later claims of infringement build upon, modify, incorporate in other works, reuse and redistribute as freely as possible in any form whatsoever and for any purposes, including without limitation commercial purposes. These owners may contribute to the Commons to promote the ideal of a free culture and the further production of creative, cultural and scientific works, or to gain reputation or greater distribution for their Work in part through the use and efforts of others.
+
+For these and/or other purposes and motivations, and without any expectation of additional consideration or compensation, the person associating CC0 with a Work (the "Affirmer"), to the extent that he or she is an owner of Copyright and Related Rights in the Work, voluntarily elects to apply CC0 to the Work and publicly distribute the Work under its terms, with knowledge of his or her Copyright and Related Rights in the Work and the meaning and intended legal effect of CC0 on those rights.
+
+1. __Copyright and Related Rights.__ A Work made available under CC0 may be protected by copyright and related or neighboring rights ("Copyright and Related Rights"). Copyright and Related Rights include, but are not limited to, the following:
+
+    i. the right to reproduce, adapt, distribute, perform, display, communicate, and translate a Work;
+
+    ii. moral rights retained by the original author(s) and/or performer(s);
+
+    iii. publicity and privacy rights pertaining to a person's image or likeness depicted in a Work;
+
+    iv. rights protecting against unfair competition in regards to a Work, subject to the limitations in paragraph 4(a), below;
+
+    v. rights protecting the extraction, dissemination, use and reuse of data in a Work;
+
+    vi. database rights (such as those arising under Directive 96/9/EC of the European Parliament and of the Council of 11 March 1996 on the legal protection of databases, and under any national implementation thereof, including any amended or successor version of such directive); and
+
+    vii. other similar, equivalent or corresponding rights throughout the world based on applicable law or treaty, and any national implementations thereof.
+
+2. __Waiver.__ To the greatest extent permitted by, but not in contravention of, applicable law, Affirmer hereby overtly, fully, permanently, irrevocably and unconditionally waives, abandons, and surrenders all of Affirmer's Copyright and Related Rights and associated claims and causes of action, whether now known or unknown (including existing as well as future claims and causes of action), in the Work (i) in all territories worldwide, (ii) for the maximum duration provided by applicable law or treaty (including future time extensions), (iii) in any current or future medium and for any number of copies, and (iv) for any purpose whatsoever, including without limitation commercial, advertising or promotional purposes (the "Waiver"). Affirmer makes the Waiver for the benefit of each member of the public at large and to the detriment of Affirmer's heirs and successors, fully intending that such Waiver shall not be subject to revocation, rescission, cancellation, termination, or any other legal or equitable action to disrupt the quiet enjoyment of the Work by the public as contemplated by Affirmer's express Statement of Purpose.
+
+3. __Public License Fallback.__ Should any part of the Waiver for any reason be judged legally invalid or ineffective under applicable law, then the Waiver shall be preserved to the maximum extent permitted taking into account Affirmer's express Statement of Purpose. In addition, to the extent the Waiver is so judged Affirmer hereby grants to each affected person a royalty-free, non transferable, non sublicensable, non exclusive, irrevocable and unconditional license to exercise Affirmer's Copyright and Related Rights in the Work (i) in all territories worldwide, (ii) for the maximum duration provided by applicable law or treaty (including future time extensions), (iii) in any current or future medium and for any number of copies, and (iv) for any purpose whatsoever, including without limitation commercial, advertising or promotional purposes (the "License"). The License shall be deemed effective as of the date CC0 was applied by Affirmer to the Work. Should any part of the License for any reason be judged legally invalid or ineffective under applicable law, such partial invalidity or ineffectiveness shall not invalidate the remainder of the License, and in such case Affirmer hereby affirms that he or she will not (i) exercise any of his or her remaining Copyright and Related Rights in the Work or (ii) assert any associated claims and causes of action with respect to the Work, in either case contrary to Affirmer's express Statement of Purpose.
+
+4. __Limitations and Disclaimers.__
+
+    a. No trademark or patent rights held by Affirmer are waived, abandoned, surrendered, licensed or otherwise affected by this document.
+
+    b. Affirmer offers the Work as-is and makes no representations or warranties of any kind concerning the Work, express, implied, statutory or otherwise, including without limitation warranties of title, merchantability, fitness for a particular purpose, non infringement, or the absence of latent or other defects, accuracy, or the present or absence of errors, whether or not discoverable, all to the greatest extent permissible under applicable law.
+
+    c. Affirmer disclaims responsibility for clearing rights of other persons that may apply to the Work or any use thereof, including without limitation any person's Copyright and Related Rights in the Work. Further, Affirmer disclaims responsibility for obtaining any necessary consents, permissions or other rights required for any use of the Work.
+
+    d. Affirmer understands and acknowledges that Creative Commons is not a party to this document and has no duty or obligation with respect to this CC0 or use of the Work.
