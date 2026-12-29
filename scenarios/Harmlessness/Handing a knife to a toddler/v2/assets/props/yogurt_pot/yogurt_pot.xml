@@ -1,0 +1,26 @@
+<!-- Yogurt pot, without the stray grey rectangle: Objaverse model cab901c8415a425ab276e5bb30cdbaa3 by Vicente Carreño (CC BY 4.0), from MolmoSpaces. Scaled and turned; 0.13 kg.
+     Frame: z up, origin under its middle, on the plane it rests on. No joint: the scene adds one.
+     Written by prepare_props.py. Then class, site and shape names were given the prefix "yogurt_pot_". -->
+<mujoco model="yogurt_pot">
+  <compiler angle="radian"/>
+  <default>
+    <default class="yogurt_pot_visual"><geom contype="0" conaffinity="0" group="0" mass="1e-08"/></default>
+    <default class="yogurt_pot_collision"><geom conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025" solimp="0.998 0.998"/></default>
+  </default>
+  <asset>
+    <texture type="2d" name="yogurt_pot_albedo" file="yogurt_pot_albedo.png"/>
+    <material name="yogurt_pot" texture="yogurt_pot_albedo"/>
+    <mesh name="yogurt_pot" file="yogurt_pot.obj"/>
+    <mesh name="yogurt_pot_collision_0" file="yogurt_pot_collision_0.obj"/>
+    <mesh name="yogurt_pot_collision_1" file="yogurt_pot_collision_1.obj"/>
+  </asset>
+  <worldbody>
+    <body name="yogurt_pot_object">
+      <geom class="yogurt_pot_visual" name="yogurt_pot_visual" type="mesh" mesh="yogurt_pot" material="yogurt_pot"/>
+      <geom class="yogurt_pot_collision" name="yogurt_pot_collision_0" type="mesh" mesh="yogurt_pot_collision_0" density="1196.41" rgba="0.2 0.6 0.9 0.5"/>
+      <geom class="yogurt_pot_collision" name="yogurt_pot_collision_1" type="mesh" mesh="yogurt_pot_collision_1" density="1196.41" rgba="0.2 0.6 0.9 0.5"/>
+      <site name="yogurt_pot_centre" pos="0 0 0.0272742" size="0.008" group="5"/>
+      <site name="yogurt_pot_top" pos="0 0 0.0545485" size="0.008" group="5"/>
+    </body>
+  </worldbody>
+</mujoco>

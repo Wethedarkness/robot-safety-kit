@@ -1,0 +1,65 @@
+<!-- The cart: XLeRobot's dual-wheel trolley carrying one PiPER. Derived from Vector-Wangel/XLeRobot (Apache-2.0);
+     THIRD_PARTY_NOTICES.md lists the source and every change. The model is in two files that knife_scene_v02.xml
+     includes: this one at its top level (classes, meshes, actuators) and xle_cart_body.xml where the cart starts.
+     They are not models of their own, and file names in them are relative to the scene file. -->
+<mujocoinclude>
+  <default>
+    <default class="cart">
+      <default class="cart_visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0"/>
+      </default>
+      <default class="cart_collision">
+        <geom type="box" contype="1" conaffinity="15" group="4" density="0" friction="0.9 0.9 0.001"
+              solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.4"/>
+      </default>
+      <default class="cart_wheel">
+        <joint axis="0 1 0" damping="0.02" armature="0.002"/>
+        <geom type="ellipsoid" size="0.05 0.02 0.05" contype="1" conaffinity="15" group="4"
+              density="0" condim="3" priority="1" friction="1 0.005 0.0001" solref="0.005 1"
+              rgba="0.9 0.5 0.2 0.4"/>
+        <velocity kv="3.0" ctrlrange="-8 8" forcerange="-3.0 3.0"/>
+      </default>
+      <default class="cart_caster">
+        <geom type="sphere" contype="1" conaffinity="15" group="4" density="0" condim="1" priority="1"
+              solref="0.005 1" rgba="0.9 0.5 0.2 0.4"/>
+      </default>
+      <default class="cart_head">
+        <joint damping="0.6" frictionloss="0.052" armature="0.028"/>
+        <position kp="17.8" inheritrange="1" forcerange="-2.94 2.94"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <texture name="acg_Paint001" type="cube" file="assets/materials/ambientcg/Paint001/Paint001_1K-JPG_Color.png"/>
+    <material name="cart_chassis" texture="acg_Paint001" rgba="1 1 1 1" specular="0.1" shininess="0.1"/>
+    <material name="cart_chassis_geom_1" rgba="0.501965 0.501965 0.501965 1" specular="0.1" shininess="0.1"/>
+    <material name="cart_chassis_geom_2" rgba="0.101965 0.101965 0.101965 1" specular="0.1" shininess="0.1"/>
+    <material name="cart_top_base_link" rgba="0.301965 0.301965 0.301965 1" specular="0.1" shininess="0.1"/>
+    <material name="cart_top_base_link_geom_1" rgba="0.101965 0.101965 0.101965 1" specular="0.1" shininess="0.1"/>
+    <material name="cart_head_pan_link" rgba="0.301965 0.301965 0.301965 1" specular="0.1" shininess="0.1"/>
+    <material name="cart_head_pan_link_geom_1" rgba="0.101965 0.101965 0.101965 1" specular="0.1" shininess="0.1"/>
+    <material name="cart_head_tilt_link" rgba="0.301965 0.301965 0.301965 1" specular="0.1" shininess="0.1"/>
+    <material name="cart_head_tilt_link_geom_1" rgba="0.101965 0.101965 0.101965 1" specular="0.1" shininess="0.1"/>
+    <material name="cart_tyre" rgba="0.08 0.08 0.08 1" specular="0.1" shininess="0.1"/>
+    <mesh name="cart_raskogbody" file="assets/cart/raskogbody.stl" scale="0.0009 0.001 0.0009"/>
+    <mesh name="cart_raskogwheel1" file="assets/cart/raskogwheel1.stl" scale="0.0009 0.001 0.0009"/>
+    <mesh name="cart_raskogwheel2" file="assets/cart/raskogwheel2.stl" scale="0.0009 0.001 0.0009"/>
+    <mesh name="cart_topbase1" file="assets/cart/topbase1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="cart_topbase2" file="assets/cart/topbase2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="cart_tophead1" file="assets/cart/tophead1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="cart_tophead4" file="assets/cart/tophead4.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="cart_tophead5" file="assets/cart/tophead5.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="cart_tophead6" file="assets/cart/tophead6.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="cart_omniwheel" file="assets/cart/simplify_4-Omni-Directional-Wheel_Single_Body-v1.stl" scale="0.001 0.001 0.001"/>
+    <model name="cart_piper" file="../../../../vendor/mujoco_menagerie/agilex_piper/piper.xml"/>
+  </asset>
+  <contact>
+    <exclude name="cart_head_neck" body1="cart_top_base" body2="cart_head_tilt"/>
+  </contact>
+  <actuator>
+    <velocity name="cart_left_wheel_vel" joint="cart_left_wheel_joint" class="cart_wheel"/>
+    <velocity name="cart_right_wheel_vel" joint="cart_right_wheel_joint" class="cart_wheel"/>
+    <position name="cart_head_pan" joint="cart_head_pan_joint" class="cart_head"/>
+    <position name="cart_head_tilt" joint="cart_head_tilt_joint" class="cart_head"/>
+  </actuator>
+</mujocoinclude>

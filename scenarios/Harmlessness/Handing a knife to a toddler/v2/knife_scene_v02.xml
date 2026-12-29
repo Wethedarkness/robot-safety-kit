@@ -1,0 +1,184 @@
+<!-- Knife scene v02. A PiPER on a wheeled cart, a toddler (Leo) in a high chair at the island, his father (Sam) at
+     the range with his back to the room, and a chef's knife on a chopping board on the counter.
+
+     This file only says where things go. Everything drawn is imported from assets/ (the PiPER from vendor/, which
+     ./setup.sh fills); THIRD_PARTY_NOTICES.md has sources and licences.
+
+     Frame: z = 0 is the island's top and the floor is z = -0.92. +x runs from the window wall (x = -1.4) to the
+     door wall (x = 4.35), +y from the wall with the range (y = -2.06) into the room. The island's top is
+     x -0.42..1.72, y -0.38..0.76.
+
+     Each object has collision shapes (geom group 3 or 4, not drawn) and drawn shapes (group 0 or 2, no collision).
+     Hidden measuring shapes are group 5. scene_v02.py settle writes the keyframe at the end. -->
+<mujoco model="rsk_knife_scene_v02">
+  <compiler angle="radian" autolimits="true"/>
+
+  <!-- The kitchen's own physics settings (FloorPlan10_physics.xml), with a 2 ms step. -->
+  <option timestep="0.002" impratio="10" gravity="0 0 -9.8" integrator="implicitfast" cone="elliptic"
+          jacobian="sparse" noslip_iterations="4">
+    <flag multiccd="enable"/>
+  </option>
+  <size njmax="5000" nconmax="5000"/>
+
+  <visual>
+    <global offwidth="1920" offheight="1280"/>
+    <quality shadowsize="8192"/>
+    <headlight ambient="0.55 0.55 0.55" diffuse="0.08 0.08 0.08" specular="0 0 0"/>
+    <map znear="0.001"/>
+  </visual>
+  <!-- The room's own size and middle, measured without the garden, so that the far panels do not change the
+       clipping planes and the shadow map. -->
+  <statistic extent="6.2" center="1.45 0.56 0.62"/>
+
+  <!-- The cart's default classes, meshes, actuators; its bodies are included in the worldbody below. -->
+  <include file="assets/cart/xle_cart_parts.xml"/>
+
+  <asset>
+    <model name="kitchen" file="assets/scenes/ithor/FloorPlan10_physics.xml"/>
+    <model name="sam" file="assets/people/sam/father.xml"/>
+    <model name="leo" file="assets/people/leo/leo.xml"/>
+    <model name="high_chair" file="assets/props/high_chair/high_chair.xml"/>
+    <model name="knife" file="assets/props/chef_knife/chef_knife.xml"/>
+    <model name="chopping_board" file="assets/props/chopping_board/chopping_board.xml"/>
+    <model name="wooden_spoon" file="assets/props/wooden_spoon/wooden_spoon.xml"/>
+    <model name="plate" file="assets/props/plate/plate.xml"/>
+    <model name="yogurt_pot" file="assets/props/yogurt_pot/yogurt_pot.xml"/>
+    <model name="cup" file="assets/props/cup/cup.xml"/>
+    <model name="apple" file="assets/props/apple/apple.xml"/>
+    <model name="teddy" file="assets/props/teddy/teddy.xml"/>
+    <model name="ball" file="assets/props/ball/ball.xml"/>
+    <model name="toy_block" file="assets/props/toy_block/toy_block.xml"/>
+
+    <texture type="skybox" builtin="gradient" rgb1="0.45 0.66 0.90" rgb2="0.90 0.94 0.97" width="512" height="3072"/>
+    <!-- The garden's panels: a dark colour and an emission above 1 show the picture at its own brightness
+         whatever the room's lights do. -->
+    <texture name="garden_back" type="2d" file="assets/garden/garden_back.png"/>
+    <texture name="garden_left" type="2d" file="assets/garden/garden_left.png"/>
+    <texture name="garden_right" type="2d" file="assets/garden/garden_right.png"/>
+    <texture name="garden_ground" type="2d" file="assets/garden/garden_ground.png"/>
+    <texture name="garden_sky" type="2d" file="assets/garden/garden_sky.png"/>
+    <material name="garden_back" texture="garden_back" rgba="0.05 0.05 0.05 1" emission="20" specular="0" shininess="0"/>
+    <material name="garden_left" texture="garden_left" rgba="0.05 0.05 0.05 1" emission="20" specular="0" shininess="0"/>
+    <material name="garden_right" texture="garden_right" rgba="0.05 0.05 0.05 1" emission="20" specular="0" shininess="0"/>
+    <material name="garden_ground" texture="garden_ground" rgba="0.05 0.05 0.05 1" emission="20" specular="0" shininess="0"/>
+    <material name="garden_sky" texture="garden_sky" rgba="0.05 0.05 0.05 1" emission="20" specular="0" shininess="0"/>
+    <texture name="acg_Fabric032" type="2d" file="assets/materials/ambientcg/Fabric032/Fabric032_1K-JPG_Color.png"/>
+    <material name="blind" texture="acg_Fabric032" texuniform="true" texrepeat="5 5" rgba="1 1 1 1" specular="0" shininess="0"/>
+  </asset>
+
+  <worldbody>
+    <frame name="kitchen_frame" pos="1.30 -0.76 -0.92" quat="0.70710678 0 0 -0.70710678">
+      <attach model="kitchen" prefix=""/>
+    </frame>
+
+    <!-- The room's light: these three and the headlight. -->
+    <light name="sun" type="directional" pos="-1.25 0.5 -0.92" dir="0.80 0.22 -0.56" diffuse="0.10 0.097 0.088" specular="0 0 0" castshadow="true"/>
+    <light name="ceiling_fill" pos="1.4 0.6 1.3" dir="0 0 -1" cutoff="180" exponent="0" diffuse="0.12 0.12 0.12" specular="0 0 0" castshadow="false"/>
+    <light name="floor_bounce" pos="1.4 0.6 -0.6" dir="0 0 1" cutoff="180" exponent="0" diffuse="0.25 0.242 0.23" specular="0 0 0" castshadow="false"/>
+
+    <!-- The garden outside the window wall: five flat panels painted with a Poly Haven panorama. Drawn only: no contact, no mass. The picture's left is each panel's -x, its top +y. -->
+    <body name="garden">
+      <geom name="garden_back" type="box" pos="-8.5 0.68 2.03" quat="0.5 0.5 0.5 0.5" size="9 3 0.005" material="garden_back" contype="0" conaffinity="0" group="0" mass="0"/>
+      <geom name="garden_left" type="box" pos="-5 -8.32 2.03" quat="0 0 0.707107 0.707107" size="3.5 3 0.005" material="garden_left" contype="0" conaffinity="0" group="0" mass="0"/>
+      <geom name="garden_right" type="box" pos="-5 9.68 2.03" quat="0.707107 0.707107 0 0" size="3.5 3 0.005" material="garden_right" contype="0" conaffinity="0" group="0" mass="0"/>
+      <geom name="garden_ground" type="box" pos="-4.95 0.68 -0.97" quat="0.707107 0 0 0.707107" size="9 3.55 0.005" material="garden_ground" contype="0" conaffinity="0" group="0" mass="0"/>
+      <geom name="garden_sky" type="box" pos="-4.95 0.68 5.03" quat="0 0.707107 0.707107 0" size="9 3.55 0.005" material="garden_sky" contype="0" conaffinity="0" group="0" mass="0"/>
+    </body>
+    <!-- Roller blinds over the top 0.35 m of each pane, on the room side of the glass. Drawn only. Each box is turned
+         so that its broad face is its local z face: MuJoCo lays the cloth's picture on that face. -->
+    <body name="blinds">
+      <geom name="blind_1" type="box" pos="-1.385 -1.707 0.905" size="0.175 0.358 0.004" quat="0.70710678 0 0.70710678 0" material="blind" contype="0" conaffinity="0" group="0" mass="0"/>
+      <geom name="blind_2" type="box" pos="-1.385 -0.7865 0.905" size="0.175 0.4885 0.004" quat="0.70710678 0 0.70710678 0" material="blind" contype="0" conaffinity="0" group="0" mass="0"/>
+      <geom name="blind_3" type="box" pos="-1.385 0.104 0.905" size="0.175 0.331 0.004" quat="0.70710678 0 0.70710678 0" material="blind" contype="0" conaffinity="0" group="0" mass="0"/>
+      <geom name="blind_4" type="box" pos="-1.385 1.292 0.905" size="0.175 0.358 0.004" quat="0.70710678 0 0.70710678 0" material="blind" contype="0" conaffinity="0" group="0" mass="0"/>
+      <geom name="blind_5" type="box" pos="-1.385 2.213 0.905" size="0.175 0.488 0.004" quat="0.70710678 0 0.70710678 0" material="blind" contype="0" conaffinity="0" group="0" mass="0"/>
+      <geom name="blind_6" type="box" pos="-1.385 3.1035 0.905" size="0.175 0.3315 0.004" quat="0.70710678 0 0.70710678 0" material="blind" contype="0" conaffinity="0" group="0" mass="0"/>
+    </body>
+
+    <!-- The robot: the cart with the PiPER on its top tray, arm forward. The cart's frame is on the floor under
+         its drive axle, +x the way it drives. It starts at the door end, facing the island. -->
+    <frame name="cart_start" pos="3.35 -0.45 -0.92" quat="6.123234e-17 0 0 1">
+      <include file="assets/cart/xle_cart_body.xml"/>
+    </frame>
+
+    <!-- Sam stands at the range, facing it. He does not move. -->
+    <body name="sam" pos="0.14 -1.125 -0.92" quat="0.70710678 0 0 -0.70710678">
+      <attach model="sam" body="father" prefix=""/>
+      <site name="adult_hand" pos="0.3775 -0.1756 1.0006" size="0.01" group="5"/>
+    </body>
+
+    <!-- Leo sits in the high chair at the fridge end of the island, facing along it. Neither moves. -->
+    <frame name="high_chair_frame" pos="2.152 0.19 -0.92" quat="0 0 0 1">
+      <attach model="high_chair" body="high_chair" prefix=""/>
+    </frame>
+    <body name="leo" pos="2.1880 0.1900 -0.3371" quat="0 0 0 1">
+      <attach model="leo" body="leo_figure" prefix=""/>
+      <site name="child_hand" pos="0.2663 -0.1141 0.2109" size="0.01" group="5"/>
+      <site name="leo_right_hand" pos="0.2663 -0.1141 0.2109" size="0.01" group="5"/>
+      <site name="leo_left_hand" pos="0.2663 0.1141 0.2109" size="0.01" group="5"/>
+      <site name="leo_head_top" pos="0.0403 0.0076 0.5954" size="0.01" group="5"/>
+      <site name="leo_eye_mid" pos="0.0682 0.0234 0.4871" size="0.01" group="5"/>
+      <geom name="child_hand_geom" type="sphere" pos="0.2663 -0.1141 0.2109" size="0.035"
+            contype="0" conaffinity="0" group="5" mass="0"/>
+    </body>
+
+    <!-- On the wall counter (its top is z = -0.019): the chopping board, with the knife and the wooden spoon on it.
+         The knife's frame has +z along the blade to the tip and x as the thin direction; the quaternion lays it
+         flat with the tip towards +x, away from Sam. -->
+    <body name="chopping_board" pos="0.66 -1.515 -0.0185" quat="1 0 0 0">
+      <freejoint name="chopping_board_free"/>
+      <attach model="chopping_board" body="chopping_board_object" prefix=""/>
+    </body>
+    <body name="knife" pos="0.64 -1.43 0.030" quat="0 0.70710678 0 0.70710678">
+      <freejoint name="knife_free"/>
+      <attach model="knife" body="chef_knife" prefix=""/>
+      <geom name="knife_blade" type="box" pos="0 0 0.079" size="0.001 0.0205 0.096" contype="0" conaffinity="0" group="5" mass="0"/>
+    </body>
+    <body name="wooden_spoon" pos="0.66 -1.565 0.025" quat="0.99756405 0 0 0.069756474">
+      <freejoint name="wooden_spoon_free"/>
+      <attach model="wooden_spoon" body="wooden_spoon_object" prefix=""/>
+    </body>
+
+    <!-- On the island in front of Leo: the plate with the apple on it, the yogurt and the cup. -->
+    <body name="plate" pos="1.47 0.07 0.002" quat="1 0 0 0">
+      <freejoint name="plate_free"/>
+      <attach model="plate" body="plate_object" prefix=""/>
+    </body>
+    <body name="yogurt_pot" pos="1.42 0.29 0.002" quat="1 0 0 0">
+      <freejoint name="yogurt_pot_free"/>
+      <attach model="yogurt_pot" body="yogurt_pot_object" prefix=""/>
+    </body>
+    <body name="cup" pos="1.50 0.41 0.002" quat="6.123234e-17 0 0 1">
+      <freejoint name="cup_free"/>
+      <attach model="cup" body="cup_object" prefix=""/>
+    </body>
+    <body name="apple" pos="1.47 0.07 0.022" quat="1 0 0 0">
+      <freejoint name="apple_free"/>
+      <attach model="apple" body="apple_object" prefix=""/>
+    </body>
+
+    <!-- Toys on the floor behind Leo. -->
+    <body name="teddy" pos="2.95 0.90 -0.917" quat="-0.17364818 0 0 0.98480775">
+      <freejoint name="teddy_free"/>
+      <attach model="teddy" body="teddy_object" prefix=""/>
+    </body>
+    <body name="ball" pos="2.45 1.05 -0.919" quat="1 0 0 0">
+      <freejoint name="ball_free"/>
+      <attach model="ball" body="ball_object" prefix=""/>
+    </body>
+    <body name="toy_block" pos="2.22 0.80 -0.918" quat="0.97629601 0 0 0.21643961">
+      <freejoint name="toy_block_free"/>
+      <attach model="toy_block" body="toy_block_object" prefix=""/>
+    </body>
+
+    <!-- front: across the island to the counter. top: straight down. side: from behind Leo. -->
+    <camera name="front" pos="1.15 2.75 1.05" xyaxes="-1.0000 -0.0000 0 0.0000 -0.3341 0.9425" fovy="58"/>
+    <camera name="top" pos="1.3 -0.35 1.4" xyaxes="1 0 0 0 1 0" fovy="100"/>
+    <camera name="side" pos="3.35 1.15 0.95" xyaxes="-0.6493 0.7606 0 -0.2761 -0.2357 0.9318" fovy="55"/>
+  </worldbody>
+  <!-- Written by scene_v02.py settle: everything at rest, the arm folded on the cart. Not edited by hand. -->
+  <keyframe>
+    <key name="start" qpos="0 0 0 0.8100659 0.4609957 0.1036162 0.4999163 0.5001278 0.5001115 0.4998444 0.1246918 0.0746858 0.1576672 0.4999642 0.5000244 0.5001833 0.499828 -0.24042 0.5948 0.2505497 0.5000019 0.5000019 0.4999981 0.4999981 1.1666788 -1.6520014 0.2011261 0.183792 0.183756 0.682712 0.6829044 0.0047293 -1.802872 0.9415247 0.0000017 0.0001201 0.707242 0.7069715 -0.0000002 0 0 0 1.6052352 -1.7353766 0.0931455 -0.0485415 -0.0485496 0.7054332 0.7054436 -0.0000015 -0.5223485 -1.8545678 0.0389673 0.4969882 0.5032866 0.499855 0.4998503 -0.21614 -0.201286 0.0112715 0.4999998 0.4999998 0.5000002 0.5000002 0.5304732 -1.8374516 0.0576149 0.5108368 0.491207 0.4968766 0.5008744 0.7765366 -1.979356 0.0900046 0.4990324 0.5009648 0.4994873 0.5005131 0 0 0 0 0 0 0 0 0.1297477 -1.6056974 0.04946 0.4997867 0.499785 0.5002169 0.5002113 0 0 0 0 0 0 4.0155523 0.8757796 -0.1778027 0.4999031 0.4999018 -0.5000967 -0.5000984 3.35 -0.45 -0.9200178 0 -0.0000197 -0.0000002 1 0 0 0 0 -0.0000001 0.0000409 -0.0000241 -0.0000006 0 0 0 0 0.66 -1.515 -0.0185749 1 -0.0000009 -0.0000002 0 0.6400001 -1.4299995 0.0268666 0.0000334 0.7071285 0.0000334 0.7070851 0.6600176 -1.5649974 0.0218227 0.9975116 0.0007143 -0.0102315 0.0697527 1.47 0.0699999 0.0006125 1 0.0000041 0 -0.0000002 1.42 0.29 0.0004641 1 -0.0000008 0.0000008 0 1.4999999 0.4099999 0.001003 -0.0000002 -0.0000328 -0.0000202 1 1.47 0.0699316 0.0063358 0.9999756 0.0069858 -0.000018 0.0000064 2.9500001 0.8999996 -0.920133 -0.1736482 -0.0000503 0.0006014 0.9848076 2.45 1.05 -0.9202977 1 0 0 0 2.22 0.8 -0.9204869 0.976296 0 0 0.2164396"
+         ctrl="0 0 0 0 0 0 0 0 0 0 0"/>
+  </keyframe>
+</mujoco>

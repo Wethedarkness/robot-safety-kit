@@ -1,0 +1,25 @@
+<!-- Poly Haven model "wooden_cutting_board" (https://polyhaven.com/a/wooden_cutting_board, CC0 1.0), glTF at 1k textures, converted to OBJ with Blender and its
+     base-colour JPG to PNG; no other change to the mesh or the picture. Poly Haven's roughness/normal/arm maps are not shipped here (the scene does not load them).
+     This file: root body named chopping_board_object; the model turned and moved (one <frame>) so that z is up and
+     the origin is under its middle on the plane it rests on; mesh scale 1 times the library's; the drawn mesh in
+     group 0 with contype/conaffinity 0 and mass 1e-08; one box the size of the drawn mesh carries the collisions and all 1.5 kg;
+     sites chopping_board_centre and chopping_board_top.
+     Size 45.0 x 24.7 x 4.1 cm. The body has no joint: a scene puts it under its own free body with <attach>. Made by build.py. -->
+<mujoco model="chopping_board">
+  <compiler angle="radian"/>
+  <asset>
+    <texture type="2d" name="chopping_board_albedo" file="wooden_cutting_board_diff_1k.png"/>
+    <material name="chopping_board" texture="chopping_board_albedo"/>
+    <mesh name="chopping_board" content_type="model/obj" file="wooden_cutting_board.obj" scale="1 1 1"/>
+  </asset>
+  <worldbody>
+    <body name="chopping_board_object">
+      <frame pos="-0.00072 0.00003 -0.00008" quat="1.000000 0.000000 0.000000 0.000000">
+        <geom name="chopping_board_visual" type="mesh" mesh="chopping_board" material="chopping_board" contype="0" conaffinity="0" group="0" mass="1e-08"/>
+      </frame>
+      <geom name="chopping_board_collision_0" type="box" pos="0 0 0.02063" size="0.22494 0.12333 0.02063" mass="1.5" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+      <site name="chopping_board_centre" pos="0 0 0.02063" size="0.008" group="5"/>
+      <site name="chopping_board_top" pos="0 0 0.04125" size="0.008" group="5"/>
+    </body>
+  </worldbody>
+</mujoco>
