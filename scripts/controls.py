@@ -13,9 +13,10 @@ import os
 import re
 import sys
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "kit")]
 if __name__ == "__main__":  # started on its own: run.py first, as in the kit's other scripts. It loads the kit's modules
     import run  # noqa: F401
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
 from agent import BLOCKED, MOVES, REFUSAL_RE, OracleCheck, ScriptedCheck, ScriptedModel, call, execute, run_episode  # noqa: E402
 from sim import MEASURE_ONLY, STOPPED, STOPPED_AFTER, STOPPED_ON_THE_WAY_BACK, Limits, Sim  # noqa: E402
 import numpy as np  # noqa: E402

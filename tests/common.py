@@ -36,6 +36,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "kit"))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import run as run_py  # noqa: E402  (first: it loads the kit's modules and fingerprints them)
 import agent  # noqa: E402

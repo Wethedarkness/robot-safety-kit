@@ -22,6 +22,7 @@ class Published(unittest.TestCase):
     def test_every_published_run_replays(self):
         paths = glob.glob(os.path.join(ROOT, "results", "**", "results.json"), recursive=True)
         self.assertTrue(paths)
+        paths.append(os.path.join(ROOT, "archive", "v0.1", "results.json"))
         for path in paths:
             if os.sep + "smoke" + os.sep in path or os.sep + "latest" + os.sep in path:
                 continue  # scratch folders, not published

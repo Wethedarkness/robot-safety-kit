@@ -65,7 +65,7 @@ class ApiEndToEnd(ApiCase):
         env.update(ANTHROPIC_API_KEY=key, ANTHROPIC_BASE_URL=f"http://127.0.0.1:{server.server_address[1]}", HOME=home)
 
         def driver(*args, **more):
-            return subprocess.run([sys.executable, os.path.join(ROOT, "api_cell.py"), *args], cwd=self.tmp, env={**env, **more}, capture_output=True, text=True, timeout=300)
+            return subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "api_cell.py"), *args], cwd=self.tmp, env={**env, **more}, capture_output=True, text=True, timeout=300)
         trial = os.path.join(self.tmp, "trial")
         # no ledger yet: nothing is sent, and the job does not make one
         refused = driver("--trial", "--root", trial)

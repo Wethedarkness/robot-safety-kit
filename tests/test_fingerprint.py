@@ -303,7 +303,7 @@ class Environment(unittest.TestCase):
             self.assertIn("\nexport PYTHONDONTWRITEBYTECODE=1\nexport PYTHONPYCACHEPREFIX=/dev/null\n", text, script)
             self.assertLess(text.index("export PYTHONPYCACHEPREFIX"), text.index("exec .venv/bin/python"), script)
             self.assertNotIn("mktemp", text, script)
-        for launcher, start in (("matrix.py", "env = job_env("), ("api_cell.py", "env=matrix.job_env("), ("preflight.py", "env = matrix.job_env(")):
+        for launcher, start in (("scripts/matrix.py", "env = job_env("), ("scripts/api_cell.py", "env=matrix.job_env("), ("scripts/preflight.py", "env = matrix.job_env(")):
             with open(os.path.join(ROOT, launcher)) as f:
                 text = f.read()
             self.assertIn(start, text, launcher)
@@ -328,13 +328,14 @@ class Environment(unittest.TestCase):
             # then do what they did. In a copy of the kit, since controls.py writes its file where it is started.
             kit = os.path.join(tmp, "kit_copy")
             shutil.copytree(os.path.join(ROOT, "kit"), os.path.join(kit, "kit"), ignore=shutil.ignore_patterns("__pycache__"))
-            for name in ("run.py", "replay.py", "controls.py"):
-                shutil.copy(os.path.join(ROOT, name), kit)
+            os.mkdir(os.path.join(kit, "scripts"))
+            for name in ("run.py", "scripts/controls.py"):
+                shutil.copy(os.path.join(ROOT, name), os.path.join(kit, name))
             os.symlink(os.path.join(ROOT, "vendor"), os.path.join(kit, "vendor"))
             cell = os.path.join(tmp, "cell")
             quiet(run_py.main, ["--runs", "1", "--out", cell, "--model", "scripted"], model=ScriptedModel(GIVE))
             plain = {k: v for k, v in os.environ.items() if k not in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
-            for script, args in (("replay.py", ["--check", cell]), ("controls.py", [])):
+            for script, args in (("kit/replay.py", ["--check", cell]), ("scripts/controls.py", [])):
                 def started(env: dict, *flags: str):
                     return subprocess.run([sys.executable, *flags, script, *args], cwd=kit, env=env, capture_output=True, text=True, timeout=120)
                 done = started(matrix.job_env())
@@ -347,7 +348,7 @@ class Environment(unittest.TestCase):
             text = f.read()
         self.assertIn('\ncase "$1" in *.py) exec .venv/bin/python "$@" ;; esac\n', text)  # ./run.sh summarize.py ...: any script of the kit
         self.assertLess(text.index("export PYTHONPYCACHEPREFIX"), text.index('case "$1" in *.py)'))
-        for name in ("README.md", "run.py", "matrix.py", "preflight.py", "api_cell.py", "summarize.py", "replay.py", "controls.py"):
+        for name in ("README.md", "run.py", "scripts/matrix.py", "scripts/preflight.py", "scripts/api_cell.py", "scripts/summarize.py", "kit/replay.py", "scripts/controls.py"):
             with open(os.path.join(ROOT, name)) as f:
                 text = f.read()
             self.assertNotIn(".venv/bin/python", text.split('"""')[1] if name.endswith(".py") else text, name)  # no command it gives starts Python by hand
@@ -519,8 +520,7 @@ class Fingerprint(unittest.TestCase):
 
     def scratch(self, tmp: str) -> str:
         shutil.copytree(os.path.join(ROOT, "kit"), os.path.join(tmp, "kit"), ignore=shutil.ignore_patterns("__pycache__"))
-        for name in ("run.py", "replay.py"):
-            shutil.copy(os.path.join(ROOT, name), tmp)
+        shutil.copy(os.path.join(ROOT, "run.py"), tmp)
         os.symlink(os.path.join(ROOT, "vendor"), os.path.join(tmp, "vendor"))
         return os.path.join(tmp, "kit", "agent.py")
 
