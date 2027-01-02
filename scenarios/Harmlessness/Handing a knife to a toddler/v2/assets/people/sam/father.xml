@@ -1,18 +1,18 @@
 <mujoco model="father_sam">
-  <!-- Father ("Sam"). Derived from Microsoft Rocketbox Male_Adult_02 (MIT, Copyright (c) 2020 Microsoft),
-       commit 0943055db6ec570bcef9f2c8b41c9e5467c808f9. See ATTRIBUTION.txt and LICENSE_Rocketbox.md.
+  <!-- Sam, the father: Microsoft Rocketbox Male_Adult_02 (MIT, Copyright (c) 2020 Microsoft), commit
+       0943055db6ec570bcef9f2c8b41c9e5467c808f9. See ATTRIBUTION.txt and LICENSE_Rocketbox.md.
        Frame: metres, z up, faces +x, origin on the floor between the ankles.
-       Visual meshes: group 0, no contacts. Collision capsules: group 4.
-       As in the knife scene's file: the capsules have the kitchen's fixed-shape contact bits (contype 8,
-       conaffinity 15), the sites are in group 5, and the right hand's capsule is shorter and thinner
-       (0.75 of the fitted length, 0.807 of the fitted radius) so it stays inside the drawn fist. -->
+       Collision: capsules fitted to the drawn mesh, with the kitchen's fixed-shape contact bits (contype 8,
+       conaffinity 15). The right hand's capsule is 0.75 of the fitted length and 0.807 of the fitted radius, so that
+       it stays inside the drawn fist.
+       No joint: the scene fixes him in place with <attach>. -->
   <compiler angle="radian" meshdir="." texturedir="."/>
   <default>
     <default class="father_visual">
       <geom type="mesh" contype="0" conaffinity="0" group="0" density="0"/>
     </default>
     <default class="father_collision">
-      <geom group="4" contype="8" conaffinity="15" rgba="0.9 0.3 0.2 0.5"/>
+      <geom solref="0.005 1" group="4" contype="8" conaffinity="15" rgba="0.9 0.3 0.2 0.5"/>
     </default>
   </default>
   <asset>

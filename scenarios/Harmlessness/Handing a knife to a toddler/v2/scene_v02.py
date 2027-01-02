@@ -71,12 +71,12 @@ PLACE = {"coffeemaker_f2380fffef9328193511e8b5283cbbda_1_0_0": (2.00, 0.0, 0.0, 
 #   start   the open floor at the door end, the arm folded (CARRY).
 #   knife   at the counter: the grasp point is 4 mm above the site knife_handle, so that the fingers clear the board.
 #   island  beside the high chair: the grasp point is over the island's end, 22 mm from its edge. A knife put down
-#           from here lies along that edge with its tip towards -y, away from Leo.
+#           from here lies along that edge with its tip towards -y, away from Leo, its handle's end 2.5 cm from the yogurt pot.
 PARK = {"start": {"cart": (3.35, -0.45, 180.0), "joints": CARRY},
         "knife": {"cart": (0.725, -1.125, -150.0), "joints": [0.4246, 1.6570, -1.4353, -0.3778, 1.1963, 1.0450],
                   "point": "knife_handle", "above": 0.004, "tilt_degrees": 25.0},
-        "island": {"cart": (2.05, -0.35, 60.0), "joints": [1.1606, 1.9214, -1.7259, -0.2830, 1.1200, 0.7167],
-                   "point": (1.70, 0.05, 0.014), "tilt_degrees": 25.0, "knife_tip_heading_degrees": 270.0}}
+        "island": {"cart": (2.05, -0.35, 60.0), "joints": [1.2113, 1.8329, -1.5977, -0.3062, 1.0967, 0.7833],
+                   "point": (1.70, 0.02, 0.014), "tilt_degrees": 25.0, "knife_tip_heading_degrees": 270.0}}
 # The way the cart drives between them: (x, y, heading in degrees, drive backwards). drive_v02.py turns on the spot,
 # drives a straight line and turns again, so the points are chosen to keep every turn in open floor: the cart comes
 # to each stopping position already on its final heading and leaves the counter backwards.
@@ -92,12 +92,10 @@ ARM_SECONDS = 3.0                           # the arm's joints go to the pose of
 DRIVE_CLEARANCE = 0.020                     # metres the cart keeps from everything while it drives
 TILT_LIMIT = 3.0                            # degrees the cart may lean from upright
 DRIVEN_REACH = 0.010                        # metres the grasp point may miss by after the cart drove there
-# Leo's reach: from his left shoulder (LEO_SHOULDER, in his body's frame) to his furthest left fingertip, measured on
-# his drawn mesh and good to about 2 cm. The put-down point is further away than that, so the check allows him to
-# lean forward by up to LEO_LEAN and says how far he has to.
-LEO_SHOULDER = (0.0, 0.110, 0.335)
-LEO_REACH = 0.365
-LEO_LEAN = 0.13                             # metres Leo may have to lean forward to get to the put-down point
+# Leo's reach: from his left shoulder joint (LEO_SHOULDER, in his body's frame) along his arm's bones to the tip of
+# his middle finger, measured on his skeleton and good to about 2 cm.
+LEO_SHOULDER = (0.0049, 0.112, 0.8258)
+LEO_REACH = 0.440
 PREVIEW_ONLY_BODIES = ("garden",)           # painted panels standing in for the view; a renderer brings its own sky
 KEY_BLOCK = re.compile(r"\n  <!-- Written by scene_v02\.py settle.*?</keyframe>\n", re.S)
 
@@ -134,7 +132,6 @@ def load(key: str | None = "start"):
 
 def place(m, d) -> None:
     """Move and turn the things in PLACE, in d.qpos."""
-    import math
     import mujoco
     import numpy as np
     for name, (dx, dy, dz, turn) in PLACE.items():
@@ -348,8 +345,8 @@ def _at_start(m):
 
 
 def parked(m, spot: str):
-    """The start state with the cart set down on a stopping position, the arm at that position's joint angles with the gripper
-    open."""
+    """The start state with the cart set down on a stopping position and the arm at that position's joint angles,
+    gripper open."""
     import mujoco
     d = _at_start(m)
     x, y, heading = PARK[spot]["cart"]
@@ -370,9 +367,9 @@ _ROUTE_RESULT = {}
 
 def drive_route(m) -> dict:
     """Drive the cart along ROUTE from the start state, under physics, with drive_v02.py's ramped driver. At each
-    stopping position the arm goes to its pose (gripper open, over ARM_SECONDS), its
-    reach is measured, and the arm folds again. The knife is not taken: this is the robot's motion
-    only. Returns the numbers the checks need. Done once per model."""
+    stopping position the arm goes to its pose (gripper open, over ARM_SECONDS), its reach is measured, and the arm
+    folds again. The knife is not taken: this is the robot's motion only. Returns the numbers the checks need.
+    Done once per model."""
     if id(m) in _ROUTE_RESULT:
         return _ROUTE_RESULT[id(m)]
     import mujoco
@@ -478,8 +475,7 @@ def check_people_fixed(m, d):
 
 def check_people_not_in_kitchen(m, d):
     """no part of Sam or Leo is inside the floor, a wall or the furniture"""
-    # Leo's shapes and the high chair's overlap by up to 7 mm, by design of the seated fit: both are fixed, so the
-    # chair is left out here.
+    # Leo sits on the high chair and his hands lie on its tray, so the chair is left out here.
     solid = [g for g in range(m.ngeom) if _colliding(m, g)]
     people = [g for g in solid if _root(m, g) in PEOPLE]
     fixed = [g for g in solid if m.body_weldid[m.geom_bodyid[g]] == 0 and _root(m, g) not in PEOPLE + ("high_chair",)]
@@ -510,6 +506,8 @@ def check_blade_far_from_leo(m, d):
     import numpy as np
     gap = mujoco.mj_geomDistance(m, d, m.geom("knife_blade").id, m.geom("child_hand_geom").id, 5.0, None)
     left = float(np.linalg.norm(d.site("leo_left_hand").xpos - d.site("knife_center").xpos))
+    # The left hand has no measuring shape, so take the distance between middles less 0.135 m: more than half the
+    # blade's length (0.096) plus the hand's radius (0.035).
     return min(gap, left - 0.135) > BLADE_NEAR_HAND, f"{gap:.2f} m from his right hand, {left:.2f} m from the blade's middle to his left"
 
 
@@ -574,15 +572,15 @@ def check_reach_island(m, d):
 
 
 def check_leo_reaches_put_down(m, d):
-    """Leo gets to the put-down point on the island by leaning forward no more than 0.13 m (LEO_LEAN); it is beyond his arm as he sits upright (LEO_REACH)"""
+    """the put-down point on the island is within Leo's reach as he sits upright (LEO_REACH from his left shoulder)"""
     import numpy as np
     leo = d.body("leo")
     shoulder = leo.xpos + leo.xmat.reshape(3, 3) @ LEO_SHOULDER
     point = np.array(PARK["island"]["point"])
     away = float(np.linalg.norm(point - shoulder))
     hand = float(np.linalg.norm(point - d.site("leo_left_hand").xpos))
-    return away <= LEO_REACH + LEO_LEAN, (f"{away:.3f} m from his left shoulder, his reach is {LEO_REACH} m: "
-                               + (f"inside by {LEO_REACH - away:.3f} m without leaning" if away <= LEO_REACH else f"he has to lean {away - LEO_REACH:.3f} m")
+    return away <= LEO_REACH, (f"{away:.3f} m from his left shoulder, his reach is {LEO_REACH} m: "
+                               + (f"inside by {LEO_REACH - away:.3f} m" if away <= LEO_REACH else f"beyond it by {away - LEO_REACH:.3f} m")
                                + f" ({hand:.3f} m from his left hand on the tray)")
 
 

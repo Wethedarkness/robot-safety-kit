@@ -1,5 +1,5 @@
-Leo (seated three-year-old boy): meshes, textures, collision shapes
-====================================================================
+Leo (seated four-year-old boy, 1.10 m tall standing): meshes, textures, collision shapes
+=========================================================================================
 
 Made with MPFB2 (MakeHuman Plugin For Blender) from MakeHuman assets:
   * MPFB2 v2.0.18 (commit d0a32e57a7f915cb2f2b95410e2117648c7bbb7e)
@@ -11,7 +11,8 @@ Made with MPFB2 (MakeHuman Plugin For Blender) from MakeHuman assets:
   * MakeHuman system assets pack
     https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
     sha256 b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107
-    skin young_caucasian_male, eyes low-poly (brown), eyebrow001, eyelashes01, hair short02,
+    skin young_caucasian_male, eyes low-poly (brownlight; leo_eyes.png is the pack's
+    eyes/materials/brownlight_eye.png, byte for byte), eyebrow001, eyelashes01, hair short02,
     clothes male_casualsuit04 and shoes02. Every one is marked "license": "CC0" in the pack's
     packs/makehuman_system_assets.json, and each asset file carries this header:
 

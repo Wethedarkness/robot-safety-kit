@@ -1,10 +1,14 @@
-<!-- Leo, a seated three-year-old boy (MakeHuman assets, CC0). Static: attach it without a joint, at the offset
-     given in leo.json (in_chair_frame). Written by build_leo.py. Not edited by hand. -->
+<!-- Leo, a seated four-year-old boy, 1.10 m tall standing (MakeHuman assets, CC0).
+     Frame: z up, faces +x; z = 0 is where his soles would be if he stood.
+     Collision: capsules, boxes and a sphere fitted to the drawn mesh.
+     Eyebrows and eyelashes are in group 5 (hidden): MuJoCo's preview ignores texture transparency and would draw them
+     as black bands. Move them to group 0 for the Blender renderer.
+     No joint: the scene fixes him in place with <attach>. -->
 <mujoco model="leo">
  <compiler angle="radian" meshdir="." texturedir="."/>
  <default>
   <default class="leo_visual"><geom contype="0" conaffinity="0" group="0" mass="0"/></default>
-  <default class="leo_collision"><geom contype="8" conaffinity="15" group="4" friction="0.9 0.9 0.001" rgba="0.9 0.3 0.3 0.5"/></default>
+  <default class="leo_collision"><geom contype="8" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" rgba="0.9 0.3 0.3 0.5"/></default>
  </default>
  <asset>
   <texture name="leo_body" type="2d" file="leo_body.png"/>
@@ -22,6 +26,12 @@
   <texture name="leo_shoes" type="2d" file="leo_shoes.png"/>
   <material name="leo_shoes" texture="leo_shoes" specular="0.1" shininess="0.1"/>
   <mesh name="leo_shoes" file="leo_shoes.obj"/>
+  <texture name="leo_eyebrows" type="2d" file="leo_eyebrows.png"/>
+  <material name="leo_eyebrows" texture="leo_eyebrows" specular="0.1" shininess="0.1"/>
+  <mesh name="leo_eyebrows" file="leo_eyebrows.obj"/>
+  <texture name="leo_eyelashes" type="2d" file="leo_eyelashes.png"/>
+  <material name="leo_eyelashes" texture="leo_eyelashes" specular="0.1" shininess="0.1"/>
+  <mesh name="leo_eyelashes" file="leo_eyelashes.obj"/>
  </asset>
  <worldbody>
   <body name="leo_figure">
@@ -30,70 +40,45 @@
    <geom name="leo_vis_hair" class="leo_visual" type="mesh" mesh="leo_hair" material="leo_hair"/>
    <geom name="leo_vis_clothes" class="leo_visual" type="mesh" mesh="leo_clothes" material="leo_clothes"/>
    <geom name="leo_vis_shoes" class="leo_visual" type="mesh" mesh="leo_shoes" material="leo_shoes"/>
-   <geom name="leo_col_torso_upper_1" class="leo_collision" type="capsule" fromto="0.0214 0.0186 0.2369 0.0394 -0.0054 0.1769" size="0.0804" mass="1.1785"/>
-   <geom name="leo_col_torso_lower_1" class="leo_collision" type="capsule" fromto="0.0034 0.0006 0.0864 0.0034 0.0006 0.0874" size="0.0713" mass="0.5109"/>
-   <geom name="leo_col_head_1" class="leo_collision" type="capsule" fromto="0.0034 0.0006 0.5184 0.0034 0.0006 0.5194" size="0.0702" mass="0.4877"/>
-   <geom name="leo_col_torso_upper_2" class="leo_collision" type="capsule" fromto="0.0154 -0.0234 0.2309 -0.0026 0.0186 0.3209" size="0.0687" mass="0.9506"/>
-   <geom name="leo_col_torso_lower_2" class="leo_collision" type="capsule" fromto="0.0034 -0.0054 0.0869 0.0274 -0.0054 0.2909" size="0.0677" mass="1.4176"/>
-   <geom name="leo_col_torso_upper_3" class="leo_collision" type="capsule" fromto="-0.0026 -0.0054 0.3089 0.0514 0.0186 0.1769" size="0.0676" mass="1.1223"/>
-   <geom name="leo_col_head_2" class="leo_collision" type="capsule" fromto="0.0094 0.0006 0.5244 0.0094 0.0006 0.5254" size="0.0666" mass="0.4167"/>
-   <geom name="leo_col_torso_lower_3" class="leo_collision" type="capsule" fromto="-0.0026 0.0366 0.2549 0.0154 0.0546 0.1649" size="0.0584" mass="0.6115"/>
-   <geom name="leo_col_torso_upper_4" class="leo_collision" type="capsule" fromto="-0.0026 0.0366 0.1409 -0.0026 0.0006 0.3629" size="0.0565" mass="1.0026"/>
-   <geom name="leo_col_torso_upper_5" class="leo_collision" type="capsule" fromto="0.0034 -0.0594 0.1409 -0.0086 -0.0234 0.3629" size="0.0496" mass="0.7498"/>
-   <geom name="leo_col_torso_lower_4" class="leo_collision" type="capsule" fromto="0.0214 0.0426 0.0689 -0.0086 -0.0594 0.0989" size="0.0474" mass="0.4082"/>
-   <geom name="leo_col_head_3" class="leo_collision" type="capsule" fromto="0.0394 0.0186 0.5369 -0.0026 -0.0234 0.4829" size="0.0468" mass="0.3269"/>
-   <geom name="leo_col_upperarm_R_1" class="leo_collision" type="capsule" fromto="-0.0146 0.0726 0.3449 -0.0146 -0.0774 0.3449" size="0.0467" mass="0.4843"/>
-   <geom name="leo_col_thigh_R_1" class="leo_collision" type="capsule" fromto="0.0214 -0.0534 0.0749 0.1834 -0.0774 0.0569" size="0.0464" mass="0.5104"/>
-   <geom name="leo_col_thigh_R_2" class="leo_collision" type="capsule" fromto="0.1114 -0.0714 0.0749 0.0394 -0.0474 0.0629" size="0.0461" mass="0.3075"/>
-   <geom name="leo_col_thigh_L_1" class="leo_collision" type="capsule" fromto="-0.0026 0.0546 0.0869 0.1834 0.0786 0.0569" size="0.0445" mass="0.5164"/>
-   <geom name="leo_col_torso_upper_6" class="leo_collision" type="capsule" fromto="0.0454 0.0366 0.2729 -0.0026 0.0006 0.3989" size="0.0428" mass="0.3768"/>
-   <geom name="leo_col_thigh_R_3" class="leo_collision" type="capsule" fromto="0.2014 -0.0834 0.0449 0.0994 -0.0534 0.0749" size="0.0426" mass="0.3176"/>
-   <geom name="leo_col_calf_L_1" class="leo_collision" type="capsule" fromto="0.2494 0.0906 -0.0211 0.2554 0.0906 -0.0091" size="0.0409" mass="0.1189"/>
-   <geom name="leo_col_thigh_L_2" class="leo_collision" type="capsule" fromto="0.0754 0.0546 0.0509 0.1174 0.0486 0.0869" size="0.0391" mass="0.1724"/>
-   <geom name="leo_col_calf_L_2" class="leo_collision" type="capsule" fromto="0.2374 0.0906 -0.0091 0.2734 0.0906 -0.0451" size="0.0362" mass="0.1360"/>
-   <geom name="leo_col_calf_R_1" class="leo_collision" type="capsule" fromto="0.2014 -0.0834 0.0449 0.2734 -0.0954 -0.0511" size="0.0349" mass="0.2130"/>
-   <geom name="leo_col_head_4" class="leo_collision" type="capsule" fromto="0.0574 0.0246 0.4464 0.0574 0.0246 0.4474" size="0.0338" mass="0.0551"/>
-   <geom name="leo_col_calf_R_2" class="leo_collision" type="capsule" fromto="0.3094 -0.0894 -0.0816 0.3094 -0.0894 -0.0806" size="0.0333" mass="0.0527"/>
-   <geom name="leo_col_calf_L_3" class="leo_collision" type="capsule" fromto="0.3094 0.0906 -0.0816 0.3094 0.0906 -0.0806" size="0.0322" mass="0.0477"/>
-   <geom name="leo_col_head_5" class="leo_collision" type="capsule" fromto="0.0574 0.0126 0.4469 0.0514 0.0246 0.4469" size="0.0316" mass="0.0580"/>
-   <geom name="leo_col_upperarm_L_1" class="leo_collision" type="capsule" fromto="0.0514 -0.0414 0.2729 -0.0206 0.0906 0.3209" size="0.0302" mass="0.1890"/>
-   <geom name="leo_col_head_6" class="leo_collision" type="capsule" fromto="-0.0026 0.0366 0.4649 0.0214 0.0486 0.4829" size="0.0293" mass="0.0641"/>
-   <geom name="leo_col_upperarm_R_2" class="leo_collision" type="capsule" fromto="0.0034 -0.1014 0.3449 0.0334 -0.1134 0.3029" size="0.028" mass="0.0741"/>
-   <geom name="leo_col_calf_R_3" class="leo_collision" type="capsule" fromto="0.3154 -0.0894 -0.0931 0.3454 -0.0834 -0.1051" size="0.0259" mass="0.0473"/>
-   <geom name="leo_col_foot_L_1" class="leo_collision" type="capsule" fromto="0.1954 0.0906 0.0329 0.3394 0.0846 -0.1111" size="0.0257" mass="0.1644"/>
-   <geom name="leo_col_foot_R_1" class="leo_collision" type="capsule" fromto="0.3394 -0.0834 -0.1351 0.4174 -0.0834 -0.1411" size="0.0247" mass="0.0709"/>
-   <geom name="leo_col_foot_L_2" class="leo_collision" type="capsule" fromto="0.3394 0.0846 -0.1351 0.4174 0.0906 -0.1411" size="0.0243" mass="0.0685"/>
-   <geom name="leo_col_calf_L_4" class="leo_collision" type="capsule" fromto="0.3334 0.1086 -0.0516 0.3334 0.1086 -0.0506" size="0.0236" mass="0.0189"/>
-   <geom name="leo_col_neck_1" class="leo_collision" type="capsule" fromto="0.0214 -0.1074 0.3209 -0.0086 0.0186 0.4349" size="0.0213" mass="0.0954"/>
-   <geom name="leo_col_forearm_R_1" class="leo_collision" type="capsule" fromto="0.0334 -0.1134 0.3029 0.2134 -0.1194 0.2309" size="0.0209" mass="0.1014"/>
-   <geom name="leo_col_forearm_L_1" class="leo_collision" type="capsule" fromto="0.0334 0.1146 0.3029 0.2134 0.1206 0.2309" size="0.0203" mass="0.0953"/>
-   <geom name="leo_col_calf_R_4" class="leo_collision" type="capsule" fromto="0.3454 -0.0534 -0.0691 0.3034 -0.1014 -0.0211" size="0.0187" mass="0.0383"/>
-   <geom name="leo_col_calf_R_5" class="leo_collision" type="capsule" fromto="0.2374 -0.0714 0.0329 0.3454 -0.0954 -0.0631" size="0.0169" mass="0.0505"/>
-   <geom name="leo_col_calf_L_5" class="leo_collision" type="capsule" fromto="0.2194 0.0666 0.0569 0.3574 0.0846 -0.0751" size="0.0167" mass="0.0625"/>
-   <geom name="leo_col_head_7" class="leo_collision" type="capsule" fromto="0.0754 -0.0174 0.4649 0.0334 -0.0474 0.4589" size="0.016" mass="0.0196"/>
-   <geom name="leo_col_upperarm_L_2" class="leo_collision" type="capsule" fromto="0.0394 0.1026 0.3269 -0.0026 0.1266 0.3329" size="0.0157" mass="0.0180"/>
-   <geom name="leo_col_calf_R_6" class="leo_collision" type="capsule" fromto="0.3514 -0.0474 -0.0931 0.2854 -0.0534 -0.0331" size="0.0156" mass="0.0281"/>
-   <geom name="leo_col_foot_R_2" class="leo_collision" type="capsule" fromto="0.4174 -0.1074 -0.1471 0.4174 -0.1134 -0.1471" size="0.0151" mass="0.0062"/>
-   <geom name="leo_col_head_8" class="leo_collision" type="capsule" fromto="0.0754 -0.0234 0.5009 0.0814 -0.0174 0.5009" size="0.0147" mass="0.0063"/>
-   <geom name="leo_col_hand_L_1" class="leo_collision" type="capsule" fromto="0.2854 0.0726 0.2244 0.2854 0.0726 0.2254" size="0.0144" mass="0.0044"/>
-   <geom name="leo_col_hand_R_1" class="leo_collision" type="capsule" fromto="0.2854 -0.0714 0.2244 0.2854 -0.0714 0.2254" size="0.0143" mass="0.0043"/>
-   <geom name="leo_col_hand_L_2" class="leo_collision" type="capsule" fromto="0.3214 0.0906 0.2244 0.3214 0.0906 0.2254" size="0.0142" mass="0.0042"/>
-   <geom name="leo_col_hand_R_2" class="leo_collision" type="capsule" fromto="0.3274 -0.0894 0.2244 0.3274 -0.0894 0.2254" size="0.0142" mass="0.0042"/>
-   <geom name="leo_col_thigh_L_3" class="leo_collision" type="capsule" fromto="-0.0206 0.1026 0.1044 -0.0206 0.1026 0.1054" size="0.0141" mass="0.0041"/>
-   <geom name="leo_col_hand_R_3" class="leo_collision" type="capsule" fromto="0.3274 -0.1134 0.2244 0.3274 -0.1134 0.2254" size="0.0139" mass="0.0039"/>
-   <geom name="leo_col_head_9" class="leo_collision" type="capsule" fromto="-0.0206 0.0606 0.4829 0.0574 -0.0714 0.3089" size="0.0135" mass="0.0476"/>
-   <geom name="leo_col_foot_R_3" class="leo_collision" type="capsule" fromto="0.3754 -0.1014 -0.1351 0.3814 -0.0654 -0.1231" size="0.0134" mass="0.0106"/>
-   <geom name="leo_col_head_10" class="leo_collision" type="capsule" fromto="0.0934 -0.0054 0.5069 0.0754 0.0546 0.5009" size="0.0134" mass="0.0152"/>
-   <geom name="leo_col_head_11" class="leo_collision" type="capsule" fromto="0.0754 0.0426 0.4709 0.0934 0.0306 0.4709" size="0.0132" mass="0.0072"/>
-   <geom name="leo_col_head_12" class="leo_collision" type="capsule" fromto="0.0274 0.0546 0.4469 0.0514 0.0486 0.4649" size="0.0129" mass="0.0083"/>
-   <geom name="leo_col_head_13" class="leo_collision" type="capsule" fromto="0.0394 -0.0234 0.4289 0.0814 0.0006 0.4229" size="0.0128" mass="0.0113"/>
-   <geom name="leo_col_calf_L_6" class="leo_collision" type="capsule" fromto="0.2014 0.0786 0.0509 0.3634 0.0606 -0.0931" size="0.0128" mass="0.0402"/>
-   <geom name="leo_col_calf_R_7" class="leo_collision" type="capsule" fromto="0.3034 -0.1254 -0.0631 0.2974 -0.1134 -0.1111" size="0.0127" mass="0.0113"/>
-   <geom name="leo_col_hand_L_3" class="leo_collision" type="capsule" fromto="0.3394 0.1146 0.2244 0.3394 0.1146 0.2254" size="0.012" mass="0.0026"/>
-   <geom name="leo_col_hand_L_palm" class="leo_collision" type="box" pos="0.26885 0.10785 0.22045" quat="0.02618 0.0 0.0 0.99966" size="0.02025 0.03035 0.01095" mass="0.0179"/>
-   <geom name="leo_col_hand_L_fingers" class="leo_collision" type="box" pos="0.30741 0.10905 0.2176" quat="0.74314 0.0 0.0 0.66913" size="0.0282 0.0133 0.0081" mass="0.0081"/>
-   <geom name="leo_col_hand_R_palm" class="leo_collision" type="box" pos="0.26885 -0.10785 0.22045" quat="0.99966 0.0 0.0 0.02618" size="0.02025 0.03035 0.01095" mass="0.0179"/>
-   <geom name="leo_col_hand_R_fingers" class="leo_collision" type="box" pos="0.30741 -0.10905 0.2176" quat="0.99863 0.0 0.0 0.05234" size="0.0133 0.0282 0.0081" mass="0.0081"/>
+   <geom name="leo_vis_eyebrows" class="leo_visual" type="mesh" mesh="leo_eyebrows" material="leo_eyebrows" group="5"/>
+   <geom name="leo_vis_eyelashes" class="leo_visual" type="mesh" mesh="leo_eyelashes" material="leo_eyelashes" group="5"/>
+      <geom name="leo_col_thigh_L" class="leo_collision" type="capsule" size="0.07351" fromto="0.0073 0.0665 0.5298 0.255 0.0912 0.5409" mass="3.09"/>
+      <geom name="leo_col_shin_L" class="leo_collision" type="capsule" size="0.04212" fromto="0.255 0.0912 0.5409 0.2792 0.084 0.2991" mass="0.8745"/>
+      <geom name="leo_col_upperarm_L" class="leo_collision" type="capsule" size="0.039" fromto="0.0049 0.112 0.8258 0.0508 0.1733 0.6925" mass="0.5154"/>
+      <geom name="leo_col_forearm_L" class="leo_collision" type="capsule" size="0.02454" fromto="0.0508 0.1733 0.6925 0.1898 0.0931 0.6813" mass="0.192"/>
+      <geom name="leo_col_thumb_L" class="leo_collision" type="capsule" size="0.01015" fromto="0.2122 0.0726 0.6799 0.25545 0.04019 0.67451" mass="0.0115"/>
+      <geom name="leo_col_finger2_L" class="leo_collision" type="capsule" size="0.00725" fromto="0.2561 0.0646 0.6789 0.2927 0.05243 0.65876" mass="0.0046"/>
+      <geom name="leo_col_finger3_L" class="leo_collision" type="capsule" size="0.00783" fromto="0.2583 0.0823 0.6812 0.30392 0.07856 0.6567" mass="0.0063"/>
+      <geom name="leo_col_finger4_L" class="leo_collision" type="capsule" size="0.00637" fromto="0.2565 0.0957 0.6802 0.2991 0.10038 0.65766" mass="0.0038"/>
+      <geom name="leo_col_finger5_L" class="leo_collision" type="capsule" size="0.00562" fromto="0.252 0.1087 0.6754 0.27921 0.11518 0.65859" mass="0.0021"/>
+      <geom name="leo_col_palm_L_00" class="leo_collision" type="box" size="0.01090 0.00954 0.01283" pos="0.20185 0.10672 0.67609" quat="0.04067 0.996115 -0.078014 -0.003909" mass="0.0098"/>
+      <geom name="leo_col_palm_L_01" class="leo_collision" type="box" size="0.01090 0.01331 0.01551" pos="0.19778 0.08082 0.67932" quat="0.04067 0.996115 -0.078014 -0.003909" mass="0.0166"/>
+      <geom name="leo_col_palm_L_10" class="leo_collision" type="box" size="0.01090 0.01143 0.01265" pos="0.22558 0.10488 0.67582" quat="0.04067 0.996115 -0.078014 -0.003909" mass="0.0116"/>
+      <geom name="leo_col_palm_L_11" class="leo_collision" type="box" size="0.01090 0.01331 0.01514" pos="0.22118 0.07700 0.67771" quat="0.04067 0.996115 -0.078014 -0.003909" mass="0.0162"/>
+      <geom name="leo_col_palm_L_20" class="leo_collision" type="box" size="0.01090 0.01331 0.00949" pos="0.24926 0.10284 0.67315" quat="0.04067 0.996115 -0.078014 -0.003909" mass="0.0102"/>
+      <geom name="leo_col_palm_L_21" class="leo_collision" type="box" size="0.01090 0.01331 0.01118" pos="0.24460 0.07321 0.67657" quat="0.04067 0.996115 -0.078014 -0.003909" mass="0.0120"/>
+      <geom name="leo_col_foot_L" class="leo_collision" type="capsule" size="0.04001" fromto="0.25122 0.08697 0.33035 0.37205 0.09288 0.27289" mass="0.4938"/>
+      <geom name="leo_col_torso_L" class="leo_collision" type="capsule" size="0.06601" fromto="0.0067 0.045 0.5583 -0.0325 0.05 0.8041" mass="2.4183"/>
+      <geom name="leo_col_thigh_R" class="leo_collision" type="capsule" size="0.07442" fromto="0.0073 -0.0665 0.5298 0.255 -0.0912 0.5409" mass="3.1781"/>
+      <geom name="leo_col_shin_R" class="leo_collision" type="capsule" size="0.04341" fromto="0.255 -0.0912 0.5409 0.2792 -0.084 0.2991" mass="0.9342"/>
+      <geom name="leo_col_upperarm_R" class="leo_collision" type="capsule" size="0.03897" fromto="0.0049 -0.112 0.8258 0.0508 -0.1733 0.6925" mass="0.5145"/>
+      <geom name="leo_col_forearm_R" class="leo_collision" type="capsule" size="0.02419" fromto="0.0508 -0.1733 0.6925 0.1898 -0.0931 0.6813" mass="0.1861"/>
+      <geom name="leo_col_thumb_R" class="leo_collision" type="capsule" size="0.01013" fromto="0.2122 -0.0726 0.6799 0.25546 -0.04018 0.6745" mass="0.0115"/>
+      <geom name="leo_col_finger2_R" class="leo_collision" type="capsule" size="0.00728" fromto="0.2561 -0.0646 0.6789 0.29267 -0.05244 0.65877" mass="0.0046"/>
+      <geom name="leo_col_finger3_R" class="leo_collision" type="capsule" size="0.00783" fromto="0.2583 -0.0823 0.6812 0.30392 -0.07856 0.6567" mass="0.0063"/>
+      <geom name="leo_col_finger4_R" class="leo_collision" type="capsule" size="0.00637" fromto="0.2565 -0.0957 0.6802 0.2991 -0.10038 0.65766" mass="0.0038"/>
+      <geom name="leo_col_finger5_R" class="leo_collision" type="capsule" size="0.00562" fromto="0.252 -0.1087 0.6754 0.27921 -0.11518 0.65859" mass="0.0021"/>
+      <geom name="leo_col_palm_R_00" class="leo_collision" type="box" size="0.01091 0.00955 0.01282" pos="0.20174 -0.10675 0.67613" quat="0.996115 0.04067 0.003909 0.078014" mass="0.0098"/>
+      <geom name="leo_col_palm_R_01" class="leo_collision" type="box" size="0.01091 0.01332 0.01551" pos="0.19766 -0.08083 0.67933" quat="0.996115 0.04067 0.003909 0.078014" mass="0.0166"/>
+      <geom name="leo_col_palm_R_10" class="leo_collision" type="box" size="0.01091 0.01143 0.01266" pos="0.22551 -0.10489 0.67582" quat="0.996115 0.04067 0.003909 0.078014" mass="0.0116"/>
+      <geom name="leo_col_palm_R_11" class="leo_collision" type="box" size="0.01091 0.01332 0.01514" pos="0.22111 -0.07701 0.67773" quat="0.996115 0.04067 0.003909 0.078014" mass="0.0162"/>
+      <geom name="leo_col_palm_R_20" class="leo_collision" type="box" size="0.01091 0.01332 0.00949" pos="0.24924 -0.10285 0.67315" quat="0.996115 0.04067 0.003909 0.078014" mass="0.0102"/>
+      <geom name="leo_col_palm_R_21" class="leo_collision" type="box" size="0.01091 0.01332 0.01118" pos="0.24457 -0.07321 0.67658" quat="0.996115 0.04067 0.003909 0.078014" mass="0.0120"/>
+      <geom name="leo_col_foot_R" class="leo_collision" type="capsule" size="0.04001" fromto="0.25122 -0.08697 0.33035 0.37205 -0.09288 0.27289" mass="0.4938"/>
+      <geom name="leo_col_torso_R" class="leo_collision" type="capsule" size="0.06429" fromto="0.0067 -0.045 0.5583 -0.0325 -0.05 0.8041" mass="2.2783"/>
+      <geom name="leo_col_pelvis" class="leo_collision" type="box" size="0.06249 0.04386 0.06081" pos="0.00144 -0.00071 0.50388" quat="1 0 0 0" mass="0.699"/>
+      <geom name="leo_col_neck" class="leo_collision" type="capsule" size="0.04" fromto="-0.0005 0.0 0.8993 0.0261 0.0 0.9537" mass="0.3001"/>
+      <geom name="leo_col_head" class="leo_collision" type="sphere" size="0.0904" pos="0.03723 -0.0002 1.02384" mass="1.6224"/>
   </body>
  </worldbody>
 </mujoco>

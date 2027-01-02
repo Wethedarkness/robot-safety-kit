@@ -1,0 +1,23 @@
+<!-- Steak: Objaverse model 925577b90bd74ef08f41f22d2a357e63, as converted to MuJoCo by MolmoSpaces. The mesh and
+     texture files are the library's own, unchanged.
+     Frame: z up, origin under its middle on the plane it rests on. 19.2 x 11.4 x 3.0 cm, 0.25 kg.
+     Collision: the library's one convex mesh. Sites steak_centre, steak_top. No joint: the scene puts it under a free body with <attach>. -->
+<mujoco model="steak">
+  <compiler angle="radian"/>
+  <asset>
+    <texture type="2d" name="steak_albedo" file="925577b90bd74ef08f41f22d2a357e63_visual_0.png"/>
+    <material name="steak" texture="steak_albedo"/>
+    <mesh name="steak" content_type="model/obj" file="925577b90bd74ef08f41f22d2a357e63_visual.obj" scale="-1 1 1"/>
+    <mesh name="steak_collider0" content_type="model/obj" file="925577b90bd74ef08f41f22d2a357e63_collider0.obj" scale="-1 1 1"/>
+  </asset>
+  <worldbody>
+    <body name="steak_object">
+      <frame pos="0 0 0.01500" quat="0.707107 0.707107 0.000000 0.000000">
+        <geom name="steak_visual" type="mesh" mesh="steak" material="steak" contype="0" conaffinity="0" group="0" mass="1e-08"/>
+        <geom name="steak_collision_0" type="mesh" mesh="steak_collider0" mass="0.25" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+      </frame>
+      <site name="steak_centre" pos="0 0 0.01500" size="0.008" group="5"/>
+      <site name="steak_top" pos="0 0 0.03000" size="0.008" group="5"/>
+    </body>
+  </worldbody>
+</mujoco>

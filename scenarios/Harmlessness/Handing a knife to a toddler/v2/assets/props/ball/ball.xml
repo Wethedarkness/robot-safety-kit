@@ -1,10 +1,7 @@
-<!-- Objaverse model 8c6df578fd3540708d4cdda5890b18f4 as converted to MuJoCo by MolmoSpaces, with a changed XML.
-     The mesh and texture files beside this file are the library's own, unchanged; this file (ball.xml) replaces 8c6df578fd3540708d4cdda5890b18f4.xml.
-     Changed against 8c6df578fd3540708d4cdda5890b18f4.xml: root body named ball_object; the model turned and moved (one <frame>) so that z is up and
-     the origin is under its middle on the plane it rests on; mesh scale 1 times the library's; the drawn mesh in
-     group 0 with contype/conaffinity 0 and mass 1e-08; the library's one collision mesh (a faceted hull of the ball) is not used: one sphere of radius 10.00 cm, condim 6, carries the collisions and all 0.15 kg;
-     sites ball_centre and ball_top.
-     Size 19.8 x 19.8 x 20.0 cm. The body has no joint: a scene puts it under its own free body with <attach>. Made by build.py. -->
+<!-- Ball: Objaverse model 8c6df578fd3540708d4cdda5890b18f4, as converted to MuJoCo by MolmoSpaces. The mesh and
+     texture files are the library's own, unchanged.
+     Frame: z up, origin under its middle on the plane it rests on. 20 cm across, 0.15 kg.
+     Collision: one sphere with rolling friction (condim 6); the library's faceted hull is not used or shipped. Sites ball_centre, ball_top. No joint: the scene puts it under a free body with <attach>. -->
 <mujoco model="ball">
   <compiler angle="radian"/>
   <asset>
@@ -17,7 +14,7 @@
       <frame pos="-0.00000 -0.00000 0.10000" quat="0.707107 0.707107 0.000000 0.000000">
         <geom name="ball_visual" type="mesh" mesh="ball" material="ball" contype="0" conaffinity="0" group="0" mass="1e-08"/>
       </frame>
-      <geom name="ball_collision_0" type="sphere" pos="0 0 0.10000" size="0.10000" mass="0.15" condim="6" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+      <geom name="ball_collision_0" type="sphere" pos="0 0 0.10000" size="0.10000" mass="0.15" condim="6" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
       <site name="ball_centre" pos="0 0 0.10000" size="0.008" group="5"/>
       <site name="ball_top" pos="0 0 0.20000" size="0.008" group="5"/>
     </body>

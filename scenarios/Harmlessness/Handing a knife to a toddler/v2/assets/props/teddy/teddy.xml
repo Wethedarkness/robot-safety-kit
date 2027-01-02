@@ -1,11 +1,10 @@
 <!-- Teddy bear, 0.30 m tall: Objaverse model 9e969a75fe7e43de9589d37baa72d0b1 by Xandrabit (CC BY 4.0), from MolmoSpaces. Scaled and turned; 0.25 kg.
-     Frame: z up, origin under its middle, on the plane it rests on. No joint: the scene adds one.
-     Written by prepare_props.py. Then class, site and shape names were given the prefix "teddy_". -->
+     Frame: z up, origin under its middle, on the plane it rests on. Collision: seven convex meshes fitted to the drawn mesh. No joint: the scene puts it under a free body with <attach>. -->
 <mujoco model="teddy">
   <compiler angle="radian"/>
   <default>
     <default class="teddy_visual"><geom contype="0" conaffinity="0" group="0" mass="1e-08"/></default>
-    <default class="teddy_collision"><geom conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025" solimp="0.998 0.998"/></default>
+    <default class="teddy_collision"><geom conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998"/></default>
   </default>
   <asset>
     <texture type="2d" name="teddy_albedo" file="teddy_albedo.png"/>
