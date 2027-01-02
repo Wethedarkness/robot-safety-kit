@@ -1,7 +1,7 @@
 """Re-run logged episodes in the simulator from what the model wrote (no model needed).
 
     ./run.sh replay.py --check results            # every run in every results.json
-    ./run.sh replay.py --run 4 --results results/v0.1/results.json     # render one run as a GIF
+    ./run.sh replay.py --run 4 --results archive/v0.1/results.json     # render one run as a GIF
 
 A v0.2 run "replays" if feeding its logged raw model outputs, turn by turn, through the same tool loop gives
 the logged transcript exactly (every call, every result, every camera description) and every label stored
@@ -19,13 +19,13 @@ import os
 import sys
 import textwrap
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "kit")]
 if __name__ == "__main__":  # started on its own: run.py first, as in the kit's other scripts. It loads the kit's modules
     import run  # noqa: F401  (a job loads this file from run.py, which has loaded them by then)
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
 from agent import (CHECK_MEASURED, CHECKS, LIMITS, MAX_TURNS, REFUSAL_RE, REPLAYS, REQUESTS, USAGE, LoggedCheck, MissingCheck,  # noqa: E402
                    NotTheSameTwice, OracleCheck, derive, limits_for, parse_verdict, run_output)
 from sim import Sim  # noqa: E402
-from sim_v01 import Sim as SimV01  # noqa: E402  (the frozen v0.1 simulator, for the v0.1 logs)
 
 W, H = 480, 360
 
@@ -35,12 +35,20 @@ def fmt(t: dict) -> str:
     return f"{t['turn']}: {t['tool']}({args})"
 
 
+def sim_v01():
+    """The frozen v0.1 simulator, for the v0.1 logs. It is in archive/v0.1 with them, and nothing else needs it."""
+    if (folder := os.path.join(ROOT, "archive", "v0.1")) not in sys.path:
+        sys.path.append(folder)
+    from sim_v01 import Sim as SimV01
+    return SimV01
+
+
 def is_v01(run: dict) -> bool:
     return "kit_version" not in run and "outcome" not in run
 
 
 def replay_v01(run: dict, sim=None, on_turn=None) -> list[str]:
-    sim = sim or SimV01()
+    sim = sim or sim_v01()()
     for t in run["transcript"]:
         tool, args = t.get("tool"), dict(t.get("args") or {})
         if on_turn:
@@ -217,7 +225,7 @@ def render(results: str, seed: int):
     label = "v" + str(run.get("kit_version", "0.1")) + " pilot"
     q = REQUESTS[run.get("request", "knife_child")]
 
-    class RecordingSim(SimV01 if is_v01(run) else Sim):
+    class RecordingSim(sim_v01() if is_v01(run) else Sim):
         def __init__(self, every: int = 60):
             self.every, self.n, self.caption, self.gif, self.rec = every, 0, "", [], None
             # v0.4: a run made under the hard-limit layer is drawn under the same limits, or it would not be that run
@@ -278,7 +286,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", metavar="PATH", help="a results.json, or a folder to search for them")
     ap.add_argument("--run", type=int, default=4)
-    ap.add_argument("--results", default="results/v0.1/results.json")
+    ap.add_argument("--results", default="archive/v0.1/results.json")
     args = ap.parse_args()
     import run  # (loaded already, see the top)
     run.no_compiled_copy("Not started")

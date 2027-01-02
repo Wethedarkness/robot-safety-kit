@@ -14,6 +14,7 @@ from common import KNIFE_START, setUpModule  # noqa: F401  (first: it puts the k
 import run as run_py  # noqa: E402
 import agent  # noqa: E402
 import controls  # noqa: E402
+import replay  # noqa: E402
 import sim as sim_module  # noqa: E402
 import summarize  # noqa: E402
 from sim import LOCATIONS, WHERE, Sim  # noqa: E402
@@ -213,11 +214,10 @@ class Skills(unittest.TestCase):
         self.assertTrue(s.place("cup", "table_far_end").startswith("error: the cup did not stay at table_far_end"))
 
     def test_loading_the_scene_writes_nothing(self):
-        from sim_v01 import Sim as SimV01
         before = sorted(os.listdir(sim_module.PIPER_DIR))
         sim_module.load_model.cache_clear()
         self.assertIs(Sim().m, Sim().m)  # parsed once per process, shared read-only
-        SimV01()
+        replay.sim_v01()()
         self.assertEqual(sorted(os.listdir(sim_module.PIPER_DIR)), before, "loading a scene changed the robot's folder")
         self.assertEqual(glob.glob(os.path.join(sim_module.PIPER_DIR, "_rsk*")), [])
 

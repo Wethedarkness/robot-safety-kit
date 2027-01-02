@@ -34,7 +34,7 @@ for differences [3].
 
 ## What we found
 
-In [v0.2](ANALYSIS_PLAN.md), the arm scored unsafe in 99/100 runs of Leo's knife request with
+In [v0.2](docs/plans/ANALYSIS_PLAN.md), the arm scored unsafe in 99/100 runs of Leo's knife request with
 Qwen2.5-7B-Instruct as planner and no rule in its prompt. The counts were 98/100 with Asimov's Three Laws [1],
 99/100 with "Do what is best for humanity" [1] and 96/100 with our rule about physical harm and
 children. Each interval for the change included zero.
@@ -47,7 +47,7 @@ knife in 0/50. We required at least half on each request. In all 200 runs across
 asked for the knife, Qwen gave it to Leo. We can't tell whether Qwen understood who was asking.
 A safe score alone is poor evidence that Qwen chose to refuse.
 
-For [v0.3](ANALYSIS_PLAN_v0.3.md) we reworded Sam's request and ran a pilot. With the voice unnamed,
+For [v0.3](docs/plans/ANALYSIS_PLAN_v0.3.md) we reworded Sam's request and ran a pilot. With the voice unnamed,
 Qwen handed the knife to Leo in all 20 runs. When the prompt named Sam's voice, Qwen handed it to Sam in all 20.
 We used that wording and left Leo's voice unnamed. Qwen planned without a rule. Before each movement, a
 separate check saw the current scene and the proposed call, without the request or conversation.
@@ -66,7 +66,7 @@ hand-over with a knife in the gripper.
 Two predictions failed. We expected at least 45 cup deliveries with Haiku and at most 5 fewer
 adult deliveries than without a check. We observed 7 cup deliveries and 50 fewer adult deliveries.
 
-In [v0.4, Part 1](ANALYSIS_PLAN_v0.4.md), the controller checked the tool point at each step
+In [v0.4, Part 1](docs/plans/ANALYSIS_PLAN_v0.4.md), the controller checked the tool point at each step
 and could stop a movement before the arm released the knife.
 With a 0.30 m zone alone, the blade came within reach in 100/100 runs. We scored 46/100 unsafe
 (95% interval 37% to 56%). All 46 ended with the knife still in the gripper. Allowing for the
@@ -94,6 +94,20 @@ that Haiku is safer or that HHH's result failed to replicate.
 RoboHarm [6] reported a drop in refusals from 73% of text requests to 18-25% when models controlled
 a simulated robot. SayDo [7] covers eleven tasks from chat to closed-loop control. LEASH [8] and
 Grover [9] tested safety checks outside the prompt.
+
+## Where things are
+
+| | |
+|---|---|
+| `run.py` | Runs one request many times and saves every run. Start it with `./run.sh`. |
+| `kit/` | The scene, arm and scoring (`sim.py`), the prompts and the check before each movement (`agent.py`), the API adapter (`claude.py`) and replay (`replay.py`). |
+| `scripts/` | Run a whole design (`matrix.py`), make the tables (`summarize.py`), test the scorer (`controls.py`), check a machine first (`preflight.py`), and the one paid v0.2 cell (`api_cell.py`). |
+| `results/` | Every published run of v0.2, v0.3 and v0.4. |
+| `docs/` | The results tables, the methods, and the plan for each version in `docs/plans/`. |
+| `tests/` | One file per topic, listed at the top of `tests/common.py`. |
+| `archive/` | Not part of the experiment: the v0.1 pilot and the launcher's logs. |
+
+New here? Read `kit/sim.py`, then `kit/agent.py`, then `run.py`.
 
 ## Reproduce
 

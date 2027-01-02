@@ -16,7 +16,9 @@ import os
 import statistics
 import sys
 
-import run as run_py  # first: it loads the kit's modules and fingerprints them
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "kit")]
+import run as run_py  # noqa: E402  (first: it loads the kit's modules and fingerprints them)
 
 import matrix  # noqa: E402
 import replay  # noqa: E402

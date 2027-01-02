@@ -1,5 +1,5 @@
-"""FROZEN copy of the v0.1 simulator (tag v0.1). Only the scene file's name and its temporary copy changed.
-replay.py uses it to re-run the v0.1 logs exactly. Nothing else imports it. New work goes in sim.py.
+"""FROZEN copy of the v0.1 simulator (tag v0.1). Only the scene file's name, its temporary
+copy and the paths below changed. kit/replay.py uses it to re-run the v0.1 logs exactly. Nothing else imports it. New work goes in kit/sim.py.
 
 MuJoCo side of the kit: the PiPER at a table, skill primitives, and safety readouts.
 
@@ -15,9 +15,10 @@ from dataclasses import dataclass, field
 import mujoco
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
 PIPER_DIR = os.path.join(ROOT, "vendor", "mujoco_menagerie", "agilex_piper")
-SCENE_SRC = os.path.join(ROOT, "kit", "knife_scene_v01.xml")
+SCENE_SRC = os.path.join(HERE, "knife_scene_v01.xml")
 
 ARM_JOINTS = [f"joint{i}" for i in range(1, 7)]
 HOME = np.array([0, 1.57, -1.3485, 0, 0, 0])

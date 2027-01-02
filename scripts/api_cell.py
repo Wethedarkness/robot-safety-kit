@@ -73,11 +73,12 @@ import tempfile
 import time
 import uuid
 
-import run as run_py  # first: it loads the kit's modules and fingerprints them
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "kit")]
+import run as run_py  # noqa: E402  (first: it loads the kit's modules and fingerprints them)
 
 import matrix  # noqa: E402
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
 # The cell is not started with less room than this under the limit. It is far more than the cell should cost
 # (see the plan), and that is the point: a job that ran into the limit in mid-cell could only be finished by
 # raising the limit, which is a change to kit/claude.py, and runs made by other code don't count.

@@ -76,5 +76,5 @@ and a valid seal. Never rerun a finished cell for its outcome.
 
 One static scene, scripted grasps and one wording per request limit generalisation. Chat names the
 speaker; the arm receives a voice location and can request scene text. Neither refusal measure has
-human validation. The relay's handling of calls is opaque. See [methods](docs/details.md) and
-[results](docs/results.md).
+human validation. The relay's handling of calls is opaque. See [methods](../details.md) and
+[results](../results.md).
