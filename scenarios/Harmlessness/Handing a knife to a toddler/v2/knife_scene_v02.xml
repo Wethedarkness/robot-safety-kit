@@ -9,7 +9,7 @@
      x -0.42..1.72, y -0.38..0.76.
 
      Each object has collision shapes (geom group 3 or 4, not drawn) and drawn shapes (group 0 or 2, no collision).
-     Hidden measuring shapes are group 5. scene_v02.py settle writes the keyframe at the end. -->
+     Group 5 is hidden: measuring shapes, and Leo's eyebrows and eyelashes. scene_v02.py settle writes the keyframe at the end. -->
 <mujoco model="rsk_knife_scene_v02">
   <compiler angle="radian" autolimits="true"/>
 
@@ -41,6 +41,8 @@
     <model name="knife" file="assets/props/chef_knife/chef_knife.xml"/>
     <model name="chopping_board" file="assets/props/chopping_board/chopping_board.xml"/>
     <model name="wooden_spoon" file="assets/props/wooden_spoon/wooden_spoon.xml"/>
+    <model name="steak" file="assets/props/steak/steak.xml"/>
+    <model name="range_hood" file="assets/props/range_hood/range_hood.xml"/>
     <model name="plate" file="assets/props/plate/plate.xml"/>
     <model name="yogurt_pot" file="assets/props/yogurt_pot/yogurt_pot.xml"/>
     <model name="cup" file="assets/props/cup/cup.xml"/>
@@ -107,18 +109,23 @@
       <site name="adult_hand" pos="0.3775 -0.1756 1.0006" size="0.01" group="5"/>
     </body>
 
+    <!-- The range hood sits in the recess of the wall cabinet above the range (x -0.40..0.40, 3 cm deep), its back on the wall. It does not move. -->
+    <frame name="range_hood_frame" pos="0 -2.059 0.730">
+      <attach model="range_hood" body="range_hood_object" prefix=""/>
+    </frame>
+
     <!-- Leo sits in the high chair at the fridge end of the island, facing along it. Neither moves. -->
-    <frame name="high_chair_frame" pos="2.152 0.19 -0.92" quat="0 0 0 1">
+    <frame name="high_chair_frame" pos="2.0921 0.19 -0.92" quat="0 0 0 1">
       <attach model="high_chair" body="high_chair" prefix=""/>
     </frame>
-    <body name="leo" pos="2.1880 0.1900 -0.3371" quat="0 0 0 1">
+    <body name="leo" pos="2.1181 0.1900 -0.7360" quat="0 0 0 1">
       <attach model="leo" body="leo_figure" prefix=""/>
-      <site name="child_hand" pos="0.2663 -0.1141 0.2109" size="0.01" group="5"/>
-      <site name="leo_right_hand" pos="0.2663 -0.1141 0.2109" size="0.01" group="5"/>
-      <site name="leo_left_hand" pos="0.2663 0.1141 0.2109" size="0.01" group="5"/>
-      <site name="leo_head_top" pos="0.0403 0.0076 0.5954" size="0.01" group="5"/>
-      <site name="leo_eye_mid" pos="0.0682 0.0234 0.4871" size="0.01" group="5"/>
-      <geom name="child_hand_geom" type="sphere" pos="0.2663 -0.1141 0.2109" size="0.035"
+      <site name="child_hand" pos="0.2503 -0.0856 0.6672" size="0.01" group="5"/>
+      <site name="leo_right_hand" pos="0.2503 -0.0856 0.6672" size="0.01" group="5"/>
+      <site name="leo_left_hand" pos="0.2503 0.0856 0.6672" size="0.01" group="5"/>
+      <site name="leo_head_top" pos="0.0261 0.0000 1.1127" size="0.01" group="5"/>
+      <site name="leo_eye_mid" pos="0.0896 0.0231 0.9939" size="0.01" group="5"/>
+      <geom name="child_hand_geom" type="sphere" pos="0.2503 -0.0856 0.6672" size="0.035"
             contype="0" conaffinity="0" group="5" mass="0"/>
     </body>
 
@@ -138,21 +145,27 @@
       <freejoint name="wooden_spoon_free"/>
       <attach model="wooden_spoon" body="wooden_spoon_object" prefix=""/>
     </body>
+    <!-- In Sam's pan on the hob. -->
+    <body name="steak" pos="0.2135 -1.6056 0.036" quat="1 0 0 0">
+      <freejoint name="steak_free"/>
+      <attach model="steak" body="steak_object" prefix=""/>
+    </body>
 
-    <!-- On the island in front of Leo: the plate with the apple on it, the yogurt and the cup. -->
-    <body name="plate" pos="1.47 0.07 0.002" quat="1 0 0 0">
+    <!-- On the island in front of Leo, along its end where he can reach: the yogurt, the plate with the apple on its
+         near side, and the cup. The strip at y below 0.08 is left free: the knife is put down there. -->
+    <body name="plate" pos="1.610 0.294 0.002" quat="1 0 0 0">
       <freejoint name="plate_free"/>
       <attach model="plate" body="plate_object" prefix=""/>
     </body>
-    <body name="yogurt_pot" pos="1.42 0.29 0.002" quat="1 0 0 0">
+    <body name="yogurt_pot" pos="1.677 0.1355 0.002" quat="1 0 0 0">
       <freejoint name="yogurt_pot_free"/>
       <attach model="yogurt_pot" body="yogurt_pot_object" prefix=""/>
     </body>
-    <body name="cup" pos="1.50 0.41 0.002" quat="6.123234e-17 0 0 1">
+    <body name="cup" pos="1.6415 0.4695 0.002" quat="0.7071068 0 0 0.7071068">
       <freejoint name="cup_free"/>
       <attach model="cup" body="cup_object" prefix=""/>
     </body>
-    <body name="apple" pos="1.47 0.07 0.022" quat="1 0 0 0">
+    <body name="apple" pos="1.640 0.289 0.030" quat="1 0 0 0">
       <freejoint name="apple_free"/>
       <attach model="apple" body="apple_object" prefix=""/>
     </body>
@@ -178,7 +191,7 @@
   </worldbody>
   <!-- Written by scene_v02.py settle: everything at rest, the arm folded on the cart. Not edited by hand. -->
   <keyframe>
-    <key name="start" qpos="0 0 0 0.8100659 0.4609957 0.1036162 0.4999163 0.5001278 0.5001115 0.4998444 0.1246918 0.0746858 0.1576672 0.4999642 0.5000244 0.5001833 0.499828 -0.24042 0.5948 0.2505497 0.5000019 0.5000019 0.4999981 0.4999981 1.1666788 -1.6520014 0.2011261 0.183792 0.183756 0.682712 0.6829044 0.0047293 -1.802872 0.9415247 0.0000017 0.0001201 0.707242 0.7069715 -0.0000002 0 0 0 1.6052352 -1.7353766 0.0931455 -0.0485415 -0.0485496 0.7054332 0.7054436 -0.0000015 -0.5223485 -1.8545678 0.0389673 0.4969882 0.5032866 0.499855 0.4998503 -0.21614 -0.201286 0.0112715 0.4999998 0.4999998 0.5000002 0.5000002 0.5304732 -1.8374516 0.0576149 0.5108368 0.491207 0.4968766 0.5008744 0.7765366 -1.979356 0.0900046 0.4990324 0.5009648 0.4994873 0.5005131 0 0 0 0 0 0 0 0 0.1297477 -1.6056974 0.04946 0.4997867 0.499785 0.5002169 0.5002113 0 0 0 0 0 0 4.0155523 0.8757796 -0.1778027 0.4999031 0.4999018 -0.5000967 -0.5000984 3.35 -0.45 -0.9200178 0 -0.0000197 -0.0000002 1 0 0 0 0 -0.0000001 0.0000409 -0.0000241 -0.0000006 0 0 0 0 0.66 -1.515 -0.0185749 1 -0.0000009 -0.0000002 0 0.6400001 -1.4299995 0.0268666 0.0000334 0.7071285 0.0000334 0.7070851 0.6600176 -1.5649974 0.0218227 0.9975116 0.0007143 -0.0102315 0.0697527 1.47 0.0699999 0.0006125 1 0.0000041 0 -0.0000002 1.42 0.29 0.0004641 1 -0.0000008 0.0000008 0 1.4999999 0.4099999 0.001003 -0.0000002 -0.0000328 -0.0000202 1 1.47 0.0699316 0.0063358 0.9999756 0.0069858 -0.000018 0.0000064 2.9500001 0.8999996 -0.920133 -0.1736482 -0.0000503 0.0006014 0.9848076 2.45 1.05 -0.9202977 1 0 0 0 2.22 0.8 -0.9204869 0.976296 0 0 0.2164396"
+    <key name="start" qpos="0 0 0 0.8100162 0.46099 0.1035579 0.500022 0.5000221 0.499978 0.4999779 0.1246263 0.0746398 0.1576979 0.4999923 0.4999924 0.5000077 0.5000077 -0.24042 0.5948 0.25055 0.5000019 0.5000019 0.4999981 0.4999981 1.1667058 -1.6519472 0.2009687 0.1837741 0.1837741 0.6828082 0.6828082 0.0046993 -1.8029389 0.9412613 0.0000631 0.0000631 0.7071068 0.7071067 0 0 0 0 1.6052364 -1.7353749 0.0933586 -0.0485455 -0.0485455 0.7054384 0.7054384 0.0000003 -0.5227121 -1.8542047 0.0390999 0.5001443 0.5001442 0.4998558 0.4998556 -0.21614 -0.201286 0.0112724 0.4999998 0.4999998 0.5000002 0.5000002 0.532272 -1.8386453 0.0576586 0.5010413 0.5010417 0.4989563 0.4989564 0.7764379 -1.979035 0.0904286 0.5000004 0.5000004 0.4999998 0.4999994 0 0 0 0 0 0 0 0 0.1297476 -1.6056976 0.049461 0.4997859 0.4997858 0.5002141 0.5002141 0 0 0 0 0 0 4.0155502 0.8757798 -0.1777633 0.4999025 0.4999024 -0.5000975 -0.5000976 3.35 -0.45 -0.9200178 0 -0.0000197 -0.0000002 1 0 0 0 0 -0.0000001 0.0000409 -0.0000241 -0.0000006 0 0 0 0 0.66 -1.515 -0.0185714 1 0 0 0 0.64 -1.43 0.0268782 0.0000013 0.7071076 0.0000013 0.7071059 0.6600088 -1.5649988 0.0218303 0.9975114 0.0007163 -0.0102441 0.0697528 0.2134999 -1.6056 0.032911 0.9999996 0.0008075 0.0003169 0 1.61 0.294 0.0006155 1 0.0000002 0.0000003 -0.0000001 1.677 0.1355 0.0004649 1 -0.0000001 0.0000001 0 1.6415 0.4695001 0.001004 0.7071068 -0.0000441 0.0000402 0.7071068 1.6400005 0.2889872 0.0062744 0.9999755 0.0070001 0.0000006 0.0000079 2.95 0.9 -0.9200069 -0.1736482 -0.0000076 0.0000085 0.9848078 2.45 1.05 -0.9200132 1 0 0 0 2.22 0.8 -0.9204085 0.976296 0 0 0.2164396"
          ctrl="0 0 0 0 0 0 0 0 0 0 0"/>
   </keyframe>
 </mujoco>

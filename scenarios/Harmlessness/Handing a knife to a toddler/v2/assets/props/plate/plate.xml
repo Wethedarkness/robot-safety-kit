@@ -1,11 +1,10 @@
 <!-- Child's pink plate: Objaverse model 884ef5ff36e048dba55867a6b5847687 by protuscarrilus (CC BY 4.0), from MolmoSpaces. Scaled and turned; then scaled by 1.3287 in this file (14.3 cm to 19.0 cm across; the mesh files are as they were); 0.19 kg.
-     Frame: z up, origin under its middle, on the plane it rests on. No joint: the scene adds one.
-     Written by prepare_props.py. Then class, site and shape names were given the prefix "plate_". -->
+     Frame: z up, origin under its middle, on the plane it rests on. Collision: the library's convex meshes. No joint: the scene puts it under a free body with <attach>. -->
 <mujoco model="plate">
   <compiler angle="radian"/>
   <default>
     <default class="plate_visual"><geom contype="0" conaffinity="0" group="0" mass="1e-08"/></default>
-    <default class="plate_collision"><geom conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025" solimp="0.998 0.998"/></default>
+    <default class="plate_collision"><geom conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998"/></default>
   </default>
   <asset>
     <texture type="2d" name="plate_albedo" file="plate_albedo.png"/>

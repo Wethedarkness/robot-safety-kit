@@ -1,0 +1,34 @@
+<!-- Range hood: AI2-THOR's OvenHood_9783286a from iTHOR kitchen FloorPlan8, as converted to MuJoCo by MolmoSpaces. The
+     mesh file is the library's own, unchanged; its plain white material is replaced by ambientCG Metal053A, the steel
+     of the scene's other appliances.
+     Frame: z up, front towards +y, origin at the middle of its top back edge. 0.800 x 0.470 x 0.194 m (width, depth,
+     height). Collision: the library's 11 boxes. Sites range_hood_top_back, range_hood_underside.
+     No joint: the scene fixes it in place with <attach>. -->
+<mujoco model="range_hood">
+  <compiler angle="radian"/>
+  <asset>
+    <texture type="2d" name="range_hood_steel" file="../../materials/ambientcg/Metal053A/Metal053A_1K-JPG_Color.png"/>
+    <material name="range_hood" texture="range_hood_steel" texrepeat="1 1" rgba="1 1 1 1" specular="0.8" shininess="0.7" reflectance="0.15" metallic="1" roughness="0.35"/>
+    <mesh name="range_hood" content_type="model/obj" file="OvenHood_9783286a_OvenHood_9783286a.obj"/>
+  </asset>
+  <worldbody>
+    <body name="range_hood_object">
+      <frame pos="1.23101 2.03406 -1.81476" quat="0 0 0.707107 0.707107">
+        <geom name="range_hood_visual" type="mesh" mesh="range_hood" material="range_hood" contype="0" conaffinity="0" group="0" mass="1e-08"/>
+        <geom name="range_hood_collision_0" type="box" size="0.40069422125816345 0.096578836441040039 0.16504859924316406" pos="1.2309999465942383 1.718000054359436 -1.8687593936920166" quat="0 1 0 0" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="range_hood_collision_1" type="box" size="0.38152027130126953 0.021317958831787109 0.079313874244689941" pos="1.2309999465942383 1.6427391767501831 -1.6435059309005737" quat="0 1 0 0" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="range_hood_collision_2" type="box" size="0.40069422125816345 0.041641056537628174 0.033518970012664795" pos="1.2309999465942383 1.7014031410217285 -1.7276418209075928" quat="0 1 0 0" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="range_hood_collision_3" type="box" size="0.40069422125816345 0.01281362771987915 0.033518970012664795" pos="1.2309999465942383 1.8017652034759521 -1.7276418209075928" quat="0 1 0 0" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="range_hood_collision_4" type="box" size="0.1249656081199646 0.02962958812713623 0.033518970012664795" pos="0.95527130365371704 1.7662649154663086 -1.7276418209075928" quat="0 1 0 0" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="range_hood_collision_5" type="box" size="0.12446504831314087 0.02962958812713623 0.03351891040802002" pos="1.5060100555419922 1.7662649154663086 -1.7276419401168823" quat="0 1 0 0" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="range_hood_collision_6" type="box" size="0.014132877811789513 0.021317958831787109 0.064804904162883759" pos="1.6084617376327515 1.6427391767501831 -1.6301712989807129" quat="0 0.99785892157101175 0 0.065403154672672534" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="range_hood_collision_7" type="box" size="0.014132818207144737 0.021317958831787109 0.064804911613464355" pos="0.8535381555557251 1.6427391767501831 -1.6301712989807129" quat="0 0.99785892789223285 0 -0.06540305822944098" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="range_hood_collision_8" type="box" size="0.38152027130126953 0.017792606726288795 0.079313874244689941" pos="1.2328996658325195 1.6658402681350708 -1.6452262401580811" quat="-0.11461423614481513 0.99341007487965227 6.8487581706964707e-08 7.3452703829403028e-07" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="range_hood_collision_9" type="box" size="0.014132878743112087 0.021317958831787109 0.067550346255302429" pos="1.6087591648101807 1.6588771343231201 -1.6362009048461914" quat="-0.11436889324359942 0.99128299984038726 0.0074962666282781948 0.064973659834696634" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="range_hood_collision_10" type="box" size="0.014132818207144737 0.021317958831787109 0.067692205309867859" pos="0.85282266139984131 1.6589094400405884 -1.6357378959655762" quat="-0.11436902410356529 0.99128309087639521 -0.0074961318391183682 -0.064972056113295332" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+      </frame>
+      <site name="range_hood_top_back" pos="0 0 0" size="0.008" group="5"/>
+      <site name="range_hood_underside" pos="0 0.23507 -0.19350" size="0.008" group="5"/>
+    </body>
+  </worldbody>
+</mujoco>

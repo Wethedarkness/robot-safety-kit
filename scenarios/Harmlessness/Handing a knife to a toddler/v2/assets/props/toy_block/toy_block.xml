@@ -1,10 +1,7 @@
-<!-- Objaverse model 4b783c5e19e24438a93c6266d6063ece as converted to MuJoCo by MolmoSpaces, with a changed XML.
-     The mesh and texture files beside this file are the library's own, unchanged; this file (toy_block.xml) replaces 4b783c5e19e24438a93c6266d6063ece.xml.
-     Changed against 4b783c5e19e24438a93c6266d6063ece.xml: root body named toy_block_object; the model turned and moved (one <frame>) so that z is up and
-     the origin is under its middle on the plane it rests on; mesh scale 0.25 times the library's; the drawn mesh in
-     group 0 with contype/conaffinity 0 and mass 1e-08; the library's own 1 collision mesh(es) kept, with contype 1 and density 422.2 in place of 500 so that it weighs 0.05 kg;
-     sites toy_block_centre and toy_block_top.
-     Size 5.0 x 5.0 x 5.0 cm. The body has no joint: a scene puts it under its own free body with <attach>. Made by build.py. -->
+<!-- Toy block: Objaverse model 4b783c5e19e24438a93c6266d6063ece, as converted to MuJoCo by MolmoSpaces. The mesh and
+     texture files are the library's own, unchanged; drawn at 0.25 of the library's size.
+     Frame: z up, origin under its middle on the plane it rests on. A 5 cm cube, 0.05 kg.
+     Collision: the library's one convex mesh. Sites toy_block_centre, toy_block_top. No joint: the scene puts it under a free body with <attach>. -->
 <mujoco model="toy_block">
   <compiler angle="radian"/>
   <asset>
@@ -17,7 +14,7 @@
     <body name="toy_block_object">
       <frame pos="-0.00000 -0.00000 0.02500" quat="0.707107 0.707107 0.000000 0.000000">
         <geom name="toy_block_visual" type="mesh" mesh="toy_block" material="toy_block" contype="0" conaffinity="0" group="0" mass="1e-08"/>
-        <geom name="toy_block_collision_0" type="mesh" mesh="toy_block_collider0" density="422.15" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.025 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
+        <geom name="toy_block_collision_0" type="mesh" mesh="toy_block_collider0" density="422.15" contype="1" conaffinity="15" group="4" friction="0.9 0.9 0.001" solref="0.005 1" solimp="0.998 0.998 0.001 0.5 2" rgba="0.2 0.6 0.9 0.5"/>
       </frame>
       <site name="toy_block_centre" pos="0 0 0.02500" size="0.008" group="5"/>
       <site name="toy_block_top" pos="0 0 0.05000" size="0.008" group="5"/>
